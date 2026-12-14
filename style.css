@@ -25,7 +25,7 @@ canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated
 .title{position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;align-self:flex-start;margin-bottom:22px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #logo{width:clamp(290px,46vw,620px);image-rendering:pixelated;display:block}
-.sub{color:var(--accent);font-size:clamp(15px,2vw,21px);letter-spacing:1px;margin:6px 0 0 4px;text-shadow:2px 2px 0 #07051a}
+.sub{color:var(--accent);font-size:clamp(15px,2vw,21px);letter-spacing:1px;margin:6px 4px 0 0;align-self:flex-end;font-style:italic;text-shadow:2px 2px 0 #07051a}
 .sub{display:flex;align-items:center;gap:8px}
 .sub img{width:24px;height:24px;image-rendering:pixelated}
 @keyframes hop{0%,30%,100%{transform:translateY(0)}12%{transform:translateY(-10px)}20%{transform:translateY(2px)}}
@@ -157,7 +157,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .modecard .mt{font-size:22px;color:var(--accent)}
 .modecard em{font-style:normal;font-size:14px;color:var(--pink);margin-left:8px}
 .modecard .md{font-size:16px;color:var(--ink);line-height:1.5}
-.modecard .mn{font-size:14px;color:var(--cyan)}
+.modecard .mn{font-size:13px;color:var(--cyan)}
+.modecard .mn:empty{display:none}
 .modecard[disabled]{opacity:.45;cursor:not-allowed}
 .modecard{text-align:left}
 /* foco qnd navega c controle ou setas (o brilho eh o msm do hover, ta la em cima) */
