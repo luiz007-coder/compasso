@@ -39,10 +39,12 @@ canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated
 /* fundo do botao: notinhas pixeladas caindo. a posicao vem do js (--np), igual pra td botao,
    ent parece uma chuva so passando por tras de todos e nunca reinicia. no hover so muda a cor */
 .px::before{content:"";position:absolute;inset:0;z-index:-1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cg fill='%239b93b8'%3E%3Crect x='2' y='9' width='3' height='2'/%3E%3Crect x='4' y='3' width='1' height='7'/%3E%3Crect x='5' y='3' width='2' height='1'/%3E%3Crect x='6' y='4' width='1' height='1'/%3E%3Crect x='14' y='17' width='3' height='2'/%3E%3Crect x='16' y='11' width='1' height='7'/%3E%3Crect x='20' y='18' width='3' height='2'/%3E%3Crect x='22' y='12' width='1' height='7'/%3E%3Crect x='16' y='11' width='7' height='1'/%3E%3Crect x='16' y='12' width='7' height='1'/%3E%3Crect x='11' y='6' width='1' height='1'/%3E%3Crect x='20' y='4' width='1' height='1'/%3E%3Crect x='8' y='20' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E");background-size:48px 48px;background-attachment:fixed;background-position:0 var(--np,0px);image-rendering:pixelated;opacity:.16;pointer-events:none}
-/* spotlight: uma luz em degrau (pixel) q segue o mouse dentro do botao. no controle fica no meio */
-.px::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,207,107,.26) 0 20px,rgba(255,207,107,.15) 20px 40px,rgba(255,207,107,.07) 40px 64px,transparent 64px);opacity:0;transition:opacity .2s;pointer-events:none}
+/* spotlight sutil: as notinhas so ficam douradas perto do cursor, com um brilho bem fraco por tras. o resto continua cinza */
+.px::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .25s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cg fill='%23ffcf6b' fill-opacity='.55'%3E%3Crect x='2' y='9' width='3' height='2'/%3E%3Crect x='4' y='3' width='1' height='7'/%3E%3Crect x='5' y='3' width='2' height='1'/%3E%3Crect x='6' y='4' width='1' height='1'/%3E%3Crect x='14' y='17' width='3' height='2'/%3E%3Crect x='16' y='11' width='1' height='7'/%3E%3Crect x='20' y='18' width='3' height='2'/%3E%3Crect x='22' y='12' width='1' height='7'/%3E%3Crect x='16' y='11' width='7' height='1'/%3E%3Crect x='16' y='12' width='7' height='1'/%3E%3Crect x='11' y='6' width='1' height='1'/%3E%3Crect x='20' y='4' width='1' height='1'/%3E%3Crect x='8' y='20' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(circle 60px at var(--mx,50%) var(--my,50%),rgba(255,207,107,.09),transparent);
+  background-size:48px 48px,auto;background-attachment:fixed,scroll;background-position:0 var(--np,0px),0 0;background-repeat:repeat,no-repeat;
+  -webkit-mask-image:radial-gradient(circle 70px at var(--mx,50%) var(--my,50%),#000 30%,transparent);mask-image:radial-gradient(circle 70px at var(--mx,50%) var(--my,50%),#000 30%,transparent)}
 .px:hover,.px:focus-visible,.px.gpf{background:#2c2058;color:var(--accent);outline:0;text-shadow:0 0 8px rgba(255,207,107,.7),2px 2px 0 #07051a;box-shadow:0 -4px 0 0 var(--accent),0 4px 0 0 var(--accent),-4px 0 0 0 var(--accent),4px 0 0 0 var(--accent),0 8px 0 0 #07051a,0 0 24px 2px rgba(255,207,107,.35)}
-.px:hover::before,.px:focus-visible::before,.px.gpf::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cg fill='%23ffcf6b'%3E%3Crect x='2' y='9' width='3' height='2'/%3E%3Crect x='4' y='3' width='1' height='7'/%3E%3Crect x='5' y='3' width='2' height='1'/%3E%3Crect x='6' y='4' width='1' height='1'/%3E%3Crect x='14' y='17' width='3' height='2'/%3E%3Crect x='16' y='11' width='1' height='7'/%3E%3Crect x='20' y='18' width='3' height='2'/%3E%3Crect x='22' y='12' width='1' height='7'/%3E%3Crect x='16' y='11' width='7' height='1'/%3E%3Crect x='16' y='12' width='7' height='1'/%3E%3Crect x='11' y='6' width='1' height='1'/%3E%3Crect x='20' y='4' width='1' height='1'/%3E%3Crect x='8' y='20' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E");opacity:.35}
 .px:hover::after,.px:focus-visible::after,.px.gpf::after{opacity:1}
 .px.pink:hover,.px.pink:focus-visible,.px.pink.gpf{color:var(--pink);text-shadow:0 0 8px rgba(255,122,168,.7),2px 2px 0 #07051a;box-shadow:0 -4px 0 0 var(--pink),0 4px 0 0 var(--pink),-4px 0 0 0 var(--pink),4px 0 0 0 var(--pink),0 8px 0 0 #07051a,0 0 24px 2px rgba(255,122,168,.35)}
 .px:active{transform:translateY(4px);box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge)}
@@ -54,7 +56,7 @@ canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated
 .irow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:6px 4px 0}  /* ocupa a largura td dos botoes grandes */
 .ibtn{position:relative;border:0;padding:0;cursor:pointer;font:inherit;width:auto;height:56px;display:grid;place-items:center;background:var(--panel);box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),0 8px 0 0 #07051a;outline:0}
 .ibtn img{width:36px;height:36px;image-rendering:pixelated}
-.ibtn:hover,.ibtn:focus-visible,.ibtn.gpf{background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,207,107,.24) 0 10px,rgba(255,207,107,.12) 10px 20px,transparent 20px),#2c2058;box-shadow:0 -4px 0 0 var(--accent),0 4px 0 0 var(--accent),-4px 0 0 0 var(--accent),4px 0 0 0 var(--accent),0 8px 0 0 #07051a,0 0 20px 2px rgba(255,207,107,.35)}
+.ibtn:hover,.ibtn:focus-visible,.ibtn.gpf{background:radial-gradient(circle 40px at var(--mx,50%) var(--my,50%),rgba(255,207,107,.1),transparent),#2c2058;box-shadow:0 -4px 0 0 var(--accent),0 4px 0 0 var(--accent),-4px 0 0 0 var(--accent),4px 0 0 0 var(--accent),0 8px 0 0 #07051a,0 0 20px 2px rgba(255,207,107,.35)}
 .ibtn:active{transform:translateY(4px)}
 .px[disabled],.px[disabled]:hover{opacity:.5;cursor:not-allowed;background:var(--panel);color:var(--dim);text-shadow:none;transform:none;box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),0 8px 0 0 #07051a}
 .px[disabled]::before{display:none}
@@ -200,3 +202,11 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .lane{position:absolute;left:max(8px,env(safe-area-inset-left));transform:translateY(-50%);display:flex;align-items:center;gap:6px;text-shadow:2px 2px 0 #07051a}
 .lane .nm{display:flex}
 
+
+/* scroll proprio: some a barra do navegador e entra a nossa (#sbar, game.js) */
+*{scrollbar-width:none}
+::-webkit-scrollbar{display:none}
+#sbar{position:fixed;width:10px;z-index:30;background:#0c0920;box-shadow:0 0 0 2px var(--edge);display:none;touch-action:none}
+#sbar i{position:absolute;left:0;right:0;background:var(--edge);box-shadow:inset 2px 2px 0 #5a4a96,inset -2px -2px 0 #1c1540;cursor:grab}
+#sbar i:hover,#sbar.drag i{background:var(--accent);box-shadow:inset 2px 2px 0 #fff3c4,inset -2px -2px 0 #c99a3a}
+#sbar.drag i{cursor:grabbing}

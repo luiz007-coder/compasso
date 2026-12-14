@@ -822,14 +822,44 @@ $("bSkip").addEventListener("click", epiEnd);
 $("bAgain").addEventListener("click", () => { A.sfx("click"); A.stopBacking(); epiFloat = false; floaters.length = 0; P = null; goMenu(); renderDiff(); show("modeScr"); });
 $("bMenu2").addEventListener("click", () => { A.stopBacking(); epiFloat = false; floaters.length = 0; P = null; goMenu(); });
 
-// spotlight dos botoes: passa a posicao do mouse pro css. arredonda de 4 em 4 pra luz andar em degrau, tipo pixel
+// spotlight dos botoes: passa a posicao do mouse pro css
 addEventListener("pointermove", e => {
   const b = e.target.closest && e.target.closest(".px, .ibtn");
   if (!b) return;
   const r = b.getBoundingClientRect();
-  b.style.setProperty("--mx", (Math.round((e.clientX - r.left) / 4) * 4) + "px");
-  b.style.setProperty("--my", (Math.round((e.clientY - r.top) / 4) * 4) + "px");
+  b.style.setProperty("--mx", (e.clientX - r.left) + "px");
+  b.style.setProperty("--my", (e.clientY - r.top) + "px");
 });
+
+// ---------- barra de scroll nossa ----------
+// acha oq ta rolando na tela atual (painel ou a tela inteira) e desenha a barrinha do lado. da pra arrastar e clicar no trilho
+const sbar = $("sbar"), sthumb = sbar.firstElementChild;
+let sTarget = null, sDrag = null;
+function scroller() {
+  const scr = $(current); if (!scr) return null;
+  for (const el of [scr, ...scr.querySelectorAll(".panel, .epiwrap")]) if (el.scrollHeight > el.clientHeight + 2 && getComputedStyle(el).overflowY !== "visible") return el;
+  return null;
+}
+function paintBar() {
+  sTarget = scroller();
+  if (!sTarget) { sbar.style.display = "none"; return; }
+  const r = sTarget.getBoundingClientRect(), H = Math.min(r.height, innerHeight - r.top) - 16;
+  const th = Math.max(28, H * sTarget.clientHeight / sTarget.scrollHeight), max = sTarget.scrollHeight - sTarget.clientHeight;
+  sbar.style.display = "block"; sbar.style.top = (r.top + 8) + "px"; sbar.style.height = H + "px";
+  sbar.style.left = Math.min(innerWidth - 14, r.right - 16) + "px";
+  sthumb.style.height = th + "px"; sthumb.style.top = ((H - th) * (max ? sTarget.scrollTop / max : 0)) + "px";
+}
+sthumb.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); sDrag = {y: e.clientY, top: sTarget ? sTarget.scrollTop : 0}; sbar.classList.add("drag"); sthumb.setPointerCapture(e.pointerId); });
+sthumb.addEventListener("pointermove", e => {
+  if (!sDrag || !sTarget) return;
+  const H = sbar.clientHeight, th = sthumb.clientHeight, max = sTarget.scrollHeight - sTarget.clientHeight;
+  sTarget.scrollTop = sDrag.top + (e.clientY - sDrag.y) * max / Math.max(1, H - th); paintBar();
+});
+sthumb.addEventListener("pointerup", () => { sDrag = null; sbar.classList.remove("drag"); });
+sbar.addEventListener("pointerdown", e => { if (e.target !== sbar || !sTarget) return; const r = sthumb.getBoundingClientRect(); sTarget.scrollBy({top: (e.clientY < r.top ? -1 : 1) * sTarget.clientHeight * 0.8, behavior: "smooth"}); });
+addEventListener("scroll", paintBar, true);
+addEventListener("resize", paintBar);
+setInterval(paintBar, 300);   // pega troca de tela e conteudo q cresceu (texto do final aparecendo)
 
 // ---------- abertura e menu ----------
 const VER = "v" + C.version + " · " + C.versionName;
