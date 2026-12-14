@@ -1,10 +1,10 @@
-// ===== ARTE: pixel art desenhada por código =====
+// arte: td pixel art eh desenhada aq por codigo, pixel por pixel. n tem png nenhum
 window.ART = (() => {
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   let seed = 1;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
-  // ---- ícones das notas (9x9). # = cor da categoria, o = contorno escuro, w = brilho ----
+  // icones das notas (9x9). # eh a cor, o eh contorno escuro, w eh brilho. qr mudar desenho? edita a "imagem" aq msm
   const ICONS = {
     bola:    ["..ooooo..",".o#####o.","o##w####o","o#ww#o##o","o####o##o","o##oo###o","o#######o",".o#####o.","..ooooo.."],
     casa:    ["....o....","...o#o...","..o###o..",".o#####o.","o#######o",".o#ww##o.",".o#ww#oo.",".o###oo..",".ooooooo."],
@@ -23,7 +23,7 @@ window.ART = (() => {
     relogio: ["..ooooo..",".o#####o.","o###o###o","o###o###o","o###oo##o","o#######o","o#######o",".o#####o.","..ooooo.."]
   };
 
-  // ---- personagens. h cabelo, s pele, c camisa, p calça, b sapato, g grisalho, k bengala, e olho ----
+  // bonequinhos. h cabelo, s pele, c camisa, p calca, b sapato, g grisalho, k bengala, e olho
   const PEOPLE = {
     crianca:  [".hhh.","hhhhh","hsess",".sss.","ccccc","sccc.",".ppp.",".p.p.",".b.b."],
     jovem:    [".hhh.","hhhhh","hsess",".sss.","..s..","ccccc","ccccc","sccc.",".ccc.",".ppp.",".p.p.",".p.p.",".b.b."],
@@ -57,14 +57,14 @@ window.ART = (() => {
       for (let i = 0; i < r.length; i++) { const ch = r[i]; if (ch === ".") continue;
         c.fillStyle = pal ? (pal[ch] || col) : col; c.fillRect(x + i, y + j, 1, 1); } }
   }
-  // ícone colorido: contorno, cor, brilho
+  // pinta o icone. gray = qnd vc erra a nota
   function icon(c, name, x, y, col, alpha = 1, gray = false) {
     const rows = ICONS[name] || ICONS.nota;
     c.globalAlpha = alpha;
     sprite(c, rows, x, y, col, {o: gray ? "#3a3550" : "#160f2e", "#": gray ? "#6a6580" : col, w: gray ? "#8a85a0" : "#ffffff"});
     c.globalAlpha = 1;
   }
-  // círculo em pixels
+  // circulo pixelado (o anel das notas)
   function ring(c, cx, cy, r, col, alpha = 1, thick = 1) {
     c.globalAlpha = alpha; c.fillStyle = col;
     for (let k = 0; k < thick; k++) {
@@ -81,8 +81,8 @@ window.ART = (() => {
       c.fillRect(Math.round(cx + Math.cos(a) * (r - 1)), Math.round(cy + Math.sin(a) * (r - 1)), 1, 1); }
   }
 
-  // ---- construção do cenário (estático) ----
-  // who: {age: 'crianca'|..., partner, child, pet} ou null
+  // monta o cenario parado (ceu, colina, casa, arvore, gnt). so refaz qnd muda a tela ou o tamanho
+  // who = quem aparece na colina: {age, partner, child, pet}
   function build(kind, W, H, who) {
     const S = SCENES[kind] || SCENES.menu;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -98,7 +98,7 @@ window.ART = (() => {
       const n = Math.round(W * H / 180 * (S.stars ?? 1));
       for (let i = 0; i < n; i++) out.stars.push({x: rnd() * W | 0, y: rnd() * H * 0.55 | 0, p: rnd() * 6.28, s: rnd()});
     }
-    // sol ou lua
+    // sol ou lua, depende da fase
     const disc = (mx, my, r, col, shade, glow) => {
       for (let y = -r - 4; y <= r + 4; y++) for (let x = -r - 4; x <= r + 4; x++) {
         const d = x * x + y * y;
@@ -114,7 +114,7 @@ window.ART = (() => {
         for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) {
           c.fillStyle = y > r * 0.3 ? "#d7f2ff" : "#ffffff"; c.fillRect(bx + x | 0, by + y | 0, 1, 1); } }
     }
-    // cidade
+    // predios no fundo (adolescencia e adulto)
     const hillY = (x, k) => [
       H * 0.62 + Math.sin(x / 37) * 6 + Math.sin(x / 13) * 2,
       H * 0.70 + Math.sin(x / 51 + 2) * 8 + Math.sin(x / 17) * 2,
@@ -131,7 +131,7 @@ window.ART = (() => {
         x += bw + (rnd() * 3 | 0);
       }
     }
-    // colinas
+    // 3 colinas, a da frente eh onde o boneco fica
     for (let k = 0; k < 3; k++) for (let x = 0; x < W; x++) {
       const y0 = Math.round(hillY(x, k));
       c.fillStyle = S.hills[k]; c.fillRect(x, y0, 1, H - y0);
@@ -141,7 +141,7 @@ window.ART = (() => {
       const fx = rnd() * W | 0, fy = Math.round(hillY(fx, 2)) + 2 + (rnd() * (H * 0.15) | 0);
       c.fillStyle = ["#ffffff", "#ffe066", "#ff8fb1"][i % 3]; c.fillRect(fx, fy, 1, 1);
     }
-    // casa
+    // a casa da familia, com a janela acesa
     if (S.house) {
       const big = S.big ? 1.4 : 1, hw = Math.round(18 * big), hh = Math.round(14 * big);
       const hx = Math.round(W * 0.8), hy = Math.round(hillY(hx, 1)) - hh + 2;
@@ -153,7 +153,7 @@ window.ART = (() => {
       out.win = {x: hx + 3, y: hy + 4, col: S.win, wall: S.wall};
       if (S.big) out.win2 = {x: hx + 10, y: hy + 4};
     }
-    // árvore
+    // arvore do lado do boneco
     const tx = Math.round(W * 0.5) + 22, ty = Math.round(hillY(tx, 2));
     c.fillStyle = S.trunk; c.fillRect(tx, ty - 22, 3, 22); c.fillRect(tx - 3, ty - 14, 3, 1); c.fillRect(tx + 3, ty - 17, 3, 1);
     [[0, -30, 12], [-8, -26, 8], [8, -25, 9], [2, -38, 8]].forEach(([ox, oy, rr]) => {
@@ -161,7 +161,7 @@ window.ART = (() => {
         c.fillStyle = S.leaf[x + y > rr * 0.4 ? 2 : (x + y < -rr * 0.5 ? 0 : 1)]; c.fillRect(tx + 1 + ox + x, ty + oy + y, 1, 1); }
     });
     if (S.bench) { const bx = tx - 20, by = Math.round(hillY(bx, 2)); c.fillStyle = "#6a4428"; c.fillRect(bx, by - 5, 14, 2); c.fillRect(bx, by - 9, 14, 1); c.fillRect(bx + 1, by - 3, 1, 3); c.fillRect(bx + 12, by - 3, 1, 3); }
-    // pessoas
+    // vc + quem ta na sua vida (amor, filho, cachorro)
     const px = Math.round(W * 0.5) - 6;
     const groundAt = x => Math.round(hillY(x, 2));
     if (who) {
@@ -183,7 +183,7 @@ window.ART = (() => {
     return "#" + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * f).toString(16).padStart(2, "0")).join("");
   }
 
-  // ---- animação por cima do cenário ----
+  // coisas q mexem por cima: estrelas, janela, chuva, folha, borboleta
   const parts = [];
   function animate(c, sc, t, dt) {
     const S = sc.S, W = sc.W, H = sc.H;
@@ -197,7 +197,7 @@ window.ART = (() => {
       c.fillStyle = Math.sin(t / 300) + Math.sin(t / 170) > 1.6 ? shade(sc.win.col) : sc.win.col;
       c.fillRect(w.x, w.y, 4, 4); c.fillStyle = sc.win.wall; c.fillRect(w.x + 2, w.y, 1, 4); c.fillRect(w.x, w.y + 2, 4, 1);
     }
-    // partículas do clima
+    // clima de cada fase
     const fx = S.fx, want = {flies: 10, butterflies: 6, rain: 90, leaves: 18, birds: 5}[fx] || 0;
     while (parts.length < want) parts.push(spawnPart(fx, W, H, true));
     while (parts.length > want) parts.pop();

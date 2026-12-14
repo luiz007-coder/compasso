@@ -1,21 +1,29 @@
-// ===== JOGO =====
+// jogo: aq junta tudo. telas, fases, os 2 modos, escolhas e o final
 {
 const $ = id => document.getElementById(id);
-const C = window.CONFIG, D = window.DATA, A = window.AUD, R = window.ART;
+const C = window.CONFIG, D = window.DATA, A = window.AUD, R = window.ART, IN = window.INPUT;
 
-// ---------- opções salvas ----------
-const OPT = {mus: 70, sfx: 80, scale: 1, mode: 0};
+// ---------- opcoes q ficam salvas no navegador ----------
+const OPT = {mus: 70, sfx: 80, scale: 1, calm: 0, pad: 0};
 try { Object.assign(OPT, JSON.parse(localStorage.getItem("compasso_opts") || "{}")); } catch (e) {}
 const saveOpt = () => { try { localStorage.setItem("compasso_opts", JSON.stringify(OPT)); } catch (e) {} };
 const loadGame = () => { try { return JSON.parse(localStorage.getItem("compasso_save") || "null"); } catch (e) { return null; } };
 const saveGame = g => { try { g ? localStorage.setItem("compasso_save", JSON.stringify(g)) : localStorage.removeItem("compasso_save"); } catch (e) {} };
+IN.setPref(OPT.pad);
 
 // ---------- telas ----------
-const SCREENS = ["splash", "menu", "options", "about", "loading", "nameScr", "card", "hud", "pause", "results", "choice", "epi"];
+const SCREENS = ["splash", "menu", "modeScr", "options", "controls", "about", "loading", "nameScr", "card", "hud", "pause", "results", "choice", "epi"];
 let current = "splash", optReturn = "menu";
-function show(name) { SCREENS.forEach(s => $(s).classList.toggle("off", s !== name)); current = name; }
+// tela "de volta" qnd aperta esc / B
+const BACK = {modeScr: "menu", about: "menu", options: () => optReturn, controls: "options"};
+function show(name) {
+  SCREENS.forEach(s => $(s).classList.toggle("off", s !== name));
+  current = name;
+  $("laneUI").hidden = !(name === "hud" && P && P.lanes);
+  if (IN.device === "pad") setTimeout(() => focusFirst(), 50);
+}
 
-// ---------- canvas ----------
+// ---------- canvas (o cenario pixelado) ----------
 const cv = $("scene"), cx = cv.getContext("2d");
 let W = 320, H = 180, sceneKey = "menu", who = null, scene = null;
 function rebuild() {
@@ -24,66 +32,63 @@ function rebuild() {
   W = Math.ceil(innerWidth / sc); H = Math.ceil(innerHeight / sc);
   cv.width = W; cv.height = H; cx.imageSmoothingEnabled = false;
   scene = R.build(sceneKey, W, H, who);
+  if (P && P.lanes) placeLaneUI();
 }
 function setScene(key, w) { sceneKey = key; who = w; R.resetParts(); rebuild(); }
 addEventListener("resize", rebuild);
 
-// ---------- parser de música ----------
+// ---------- leitor das mscs (transforma o texto do data.js em notas) ----------
 const PC = {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11};
 function noteMidi(s) {
-  const m = /^([A-G])([#b]?)(\d)$/.exec(s); if (!m) throw new Error("nota inválida: " + s);
+  const m = /^([A-G])([#b]?)(\d)$/.exec(s); if (!m) throw new Error("nota zoada: " + s);
   return (+m[3] + 1) * 12 + PC[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
 }
 function chordMidi(s) {
-  const m = /^([A-G])([#b]?)(m?)$/.exec(s); if (!m) throw new Error("acorde inválido: " + s);
+  const m = /^([A-G])([#b]?)(m?)$/.exec(s); if (!m) throw new Error("acorde zoado: " + s);
   let pc = (PC[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + 12) % 12, r = 48 + pc;
   if (pc >= 8) r -= 12;
   return [r, r + (m[3] ? 3 : 4), r + 7];
 }
-function parseMelody(str, beat0) {
-  const notes = []; let beat = beat0, bars = 0;
-  for (const bar of str.split("|")) {
-    const toks = bar.trim().split(/\s+/).filter(Boolean); if (!toks.length) continue;
-    const start = beat;
-    for (const tk of toks) {
-      const [n, d] = tk.split("/"), dur = parseFloat(d);
-      if (n !== "-") n.split("+").forEach(x => notes.push({beat, midi: noteMidi(x), dur}));
-      beat += dur;
-    }
-    if (Math.abs(beat - start - 4) > 1e-6) throw new Error("compasso com " + (beat - start) + " tempos: " + bar);
-    bars++;
-  }
-  return {notes, bars, beat};
-}
 function parseSong(key) {
-  const S = D.SONGS[key], src = S.from ? D.SONGS[S.from] : S, tr = S.transpose || 0;
-  let chords = [], notes = [], beat = 4;
-  const add = (ch, mel) => {
-    const cs = ch.trim().split(/\s+/).map(chordMidi), r = parseMelody(mel, beat);
-    if (cs.length !== r.bars) throw new Error(key + ": " + cs.length + " acordes para " + r.bars + " compassos");
-    chords.push(...cs); notes.push(...r.notes); beat = r.beat;
-  };
-  if (S.form || src.form) (S.form || src.form).split(" ").forEach(p => add(src.parts[p].chords, src.parts[p].melody));
-  else add(src.chords, src.melody);
+  const S = D.SONGS[key];
+  const chords = [], notes = [];
+  let beat = 4; // 1 compasso de intro antes da 1a nota
+  for (const p of S.form.split(" ")) {
+    const [chs, mel] = S.parts[p], cs = chs.trim().split(/\s+/).map(chordMidi);
+    let bars = 0;
+    for (const bar of mel.split("|")) {
+      const toks = bar.trim().split(/\s+/).filter(Boolean); if (!toks.length) continue;
+      const start = beat;
+      for (const tk of toks) {
+        const [n, d] = tk.split("/"), dur = parseFloat(d);
+        if (n !== "-") notes.push({beat, midi: noteMidi(n), dur});
+        beat += dur;
+      }
+      if (Math.abs(beat - start - 4) > 1e-6) throw new Error(key + " parte " + p + ": compasso com " + (beat - start) + " tempos");
+      bars++;
+    }
+    if (bars !== cs.length) throw new Error(key + " parte " + p + ": " + cs.length + " acordes p/ " + bars + " compassos");
+    chords.push(...cs);
+  }
   chords.unshift(chords[0]); chords.push(chords[chords.length - 1]);
-  chords = chords.map(c => c.map(m => m + tr)); notes.forEach(n => n.midi += tr);
-  return {bpm: S.bpm, drums: S.drums, vel: S.vel || 1, chords, notes};
+  return {bpm: S.bpm, style: S.style, vel: S.vel || 1, lead: S.lead, mood: S.mood, chords, notes};
 }
 
 // ---------- estado da vida ----------
 let G = null;
-function newGame(name) {
-  return {name, chapter: 0, stats: {amor: 0, amizade: 0, familia: 0, ambicao: 0, sonhos: 0, coragem: 0, arrependimento: 0, saude: 0, bondade: 0, alegria: 0},
-    flags: {parents: true}, cats: {}, chap: [], logs: [], life: [], melody: [], deathAge: 0};
+function newGame(name, mode) {
+  return {name, mode, chapter: 0, stats: {amor: 0, amizade: 0, familia: 0, ambicao: 0, sonhos: 0, coragem: 0, arrependimento: 0, saude: 0, bondade: 0, alegria: 0},
+    flags: {parents: true}, cats: {}, chap: [], logs: [], life: [], melody: [], moods: [], deathAge: 0};
 }
+// quem ta tocando junto agr. a ordem eh a ordem das cordas
 function layersNow() {
-  const L = new Set(), f = G.flags, ch = G.chapter;
-  if (f.parents) L.add("cello");
-  if (f.friend) L.add("violao");
-  if (f.partner) L.add("cordas");
-  if (f.child) L.add("caixinha");
-  if (f.career && ch >= 2 && ch <= 3) L.add("synth");
-  if (f.pet) L.add("xilo");
+  const f = G.flags, ch = G.chapter, L = [];
+  if (f.parents) L.push("cello");
+  if (f.friend) L.push("violao");
+  if (f.partner) L.push("cordas");
+  if (f.child) L.push("caixinha");
+  if (f.career && ch >= 2 && ch <= 3) L.push("synth");
+  if (f.pet) L.push("xilo");
   return L;
 }
 function whoFor(i) {
@@ -92,77 +97,133 @@ function whoFor(i) {
     shirt: ["#ff7aa8", "#7ad8ff", "#ffcf6b", "#b49cff", "#c98a8a"][i], hair: i >= 4 ? "#d8d4e0" : "#3a2418"};
 }
 
-// ---------- notas da fase ----------
+// ---------- montando as notas da fase ----------
 function pickCat(weights) {
   const ent = Object.entries(weights), tot = ent.reduce((a, [, w]) => a + w, 0);
   let r = Math.random() * tot;
   for (const [k, w] of ent) { r -= w; if (r <= 0) return k; }
   return ent[0][0];
 }
-function makeNotes(i, song) {
+function makeNotes(i, song, nLanes) {
   const ch = D.CHAPTERS[i], f = G.flags, spb = 60 / song.bpm;
   const ok = c => !((c === "pet" && !f.pet) || (c === "amizade" && !f.friend && i > 1) || (c === "amor" && !f.partner && i !== 1) || (c === "filho" && !f.child));
   const weights = {}; for (const [c, w] of Object.entries(ch.weights)) if (ok(c)) weights[c] = w;
   const rel = {}; ["familia", "amor", "amizade", "filho", "pet", "memoria"].forEach(c => { if (weights[c]) rel[c] = weights[c]; });
-  let x = 0.5, y = 0.38, ang = -0.6, prevT = -9;
-  return song.notes.map(n => {
-    const t = n.beat * spb, hold = n.dur >= ch.holdMin;
-    const gap = t - prevT;
-    if (gap < 0.01) { x = Math.min(0.9, Math.max(0.1, x + (x > 0.5 ? -0.09 : 0.09))); }
-    else {
-      const dist = Math.max(0.07, Math.min(0.24, gap * 0.22));
-      ang += (Math.random() - 0.5) * 1.5;
-      let nx = x + Math.cos(ang) * dist * 0.75, ny = y + Math.sin(ang) * dist;
-      if (nx < 0.1 || nx > 0.9) { ang = Math.PI - ang; nx = x + Math.cos(ang) * dist * 0.75; }
-      if (ny < 0.2 || ny > 0.6) { ang = -ang; ny = y + Math.sin(ang) * dist; }
-      x = Math.min(0.9, Math.max(0.1, nx)); y = Math.min(0.6, Math.max(0.2, ny));
+  // nota mais aguda vai pra corda de cima, mais grave pra de baixo
+  const pitches = [...new Set(song.notes.map(n => n.midi))].sort((a, b) => b - a);
+  const out = [];
+  let x = 0.5, y = 0.38, ang = -0.6, freeAt = -1;
+  for (const n of song.notes) {
+    const t = n.beat * spb;
+    // regra de ouro: uma coisa por vez. se ainda tem nota longa rolando, essa aq some
+    if (t < freeAt - 0.01) continue;
+    const hold = n.dur >= ch.holdMin;
+    const end = t + n.dur * spb * (hold ? 0.8 : 1);
+    freeAt = hold ? end + 0.05 : t + 0.01;
+    // posicao no modo toque: anda pela tela e nunca cai em cima das ultimas notas
+    for (let tries = 0; tries < 10; tries++) {
+      const gap = out.length ? t - out[out.length - 1].t : 1;
+      const dist = Math.max(0.1, Math.min(0.24, gap * 0.25));
+      ang += (Math.random() - 0.5) * (tries ? 3 : 1.4);
+      const nx = Math.min(0.88, Math.max(0.12, x + Math.cos(ang) * dist * 0.75));
+      const ny = Math.min(0.62, Math.max(0.2, y + Math.sin(ang) * dist));
+      const clash = out.slice(-5).some(o => Math.hypot((o.x - nx) * 1.6, o.y - ny) < 0.1);
+      if (!clash || tries === 9) { x = nx; y = ny; break; }
     }
-    prevT = t;
+    const lane = Math.min(nLanes - 1, Math.floor(pitches.indexOf(n.midi) / pitches.length * nLanes));
     const cat = hold && Object.keys(rel).length ? pickCat(rel) : pickCat(weights);
-    return {t, midi: n.midi, dur: n.dur * spb, hold, end: t + n.dur * spb * 0.85, cat, x, y, st: 0, res: null, tj: 0, v: null, by: null};
-  });
+    out.push({t, midi: n.midi, dur: n.dur * spb, hold, end, cat, x, y, lane, st: 0, res: null, tj: 0, v: null, by: null});
+  }
+  return out;
 }
 
 // ---------- tocando uma fase ----------
 let P = null;
-const JUDGE = {perfect: {pts: 1, txt: "LINDO", col: "#ffcf6b"}, good: {pts: 0.8, txt: "BOM", col: "#7ad8ff"}, ok: {pts: 0.5, txt: "QUASE", col: "#b49cff"}, miss: {pts: 0, txt: "", col: "#6a6580"}};
+const JUDGE = {perfect: {pts: 1, txt: "PERFEITO", col: "#ffcf6b"}, good: {pts: 0.8, txt: "BOM", col: "#7ad8ff"},
+  ok: {pts: 0.5, txt: "QUASE", col: "#b49cff"}, miss: {pts: 0, txt: "ERROU", col: "#8a85a0"}};
+let pendingSong = null;
 function startChapter(i) {
   G.chapter = i; saveGame(G);
   const ch = D.CHAPTERS[i];
   if (i === 4 && !G.deathAge) G.deathAge = computeDeath();
-  setScene(ch.scene, whoFor(i));
-  cv.style.filter = "";
+  const songKey = D.pickSong(i, G), song = parseSong(songKey);
+  G.moods[i] = song.mood; pendingSong = song;
+  setScene(ch.scene, whoFor(i)); cv.style.filter = "";
   const endAge = i === 4 ? G.deathAge : ch.ages[1];
   $("cAge").textContent = "CAPÍTULO " + ch.roman + " · " + ch.ages[0] + " A " + endAge + " ANOS";
   $("cName").textContent = ch.name;
   $("cLine").textContent = ch.line;
-  $("cTip").textContent = ch.tip;
-  const L = [...layersNow()].map(k => D.INSTRUMENTS[k]);
-  $("cHint").textContent = "clique para começar";
+  $("cMood").textContent = "trilha: " + song.mood;
+  const L = layersNow();
+  $("cTip").textContent = G.mode === "trilhas" ? ch.tip + (L.length ? " Hoje são " + Math.max(2, L.length + 1) + " cordas." : "") : ch.tip.replace("chegar na linha", "o anel fechar").replace("o rastro acabar", "o anel completar");
+  $("cHint").innerHTML = IN.device === "pad" ? "aperte " + IN.glyph("pad", 0) + " para começar" : "clique ou aperte ESPAÇO para começar";
+  stopMenuMusic(); A.stopBacking();
+  $("hBand").innerHTML = L.length ? "tocando com você: " + L.map(k => "<b>" + D.INSTRUMENTS[k].name + "</b> (" + D.INSTRUMENTS[k].who + ")").join(" · ") : "tocando com você: ninguém, por enquanto";
   show("card");
-  A.stopBacking(); playMenuMusic(false);
-  $("hBand").innerHTML = L.length ? "tocando com você: " + L.map(x => "<b>" + x.name + "</b> (" + x.who + ")").join(" · ") : "tocando com você: ninguém, por enquanto";
 }
 function beginSong() {
-  const i = G.chapter, ch = D.CHAPTERS[i];
+  if (current !== "card") return;
+  const i = G.chapter, ch = D.CHAPTERS[i], song = pendingSong;
   A.init();
-  const song = parseSong(ch.song), spb = 60 / song.bpm, calm = OPT.mode === 1;
-  const notes = makeNotes(i, song);
-  const t0 = A.now() + 0.25;
-  P = {i, ch, song, notes, t0, spb, approach: ch.approach * (calm ? 1.3 : 1), win: calm ? [0.09, 0.17, 0.25] : [0.06, 0.12, 0.18],
+  const lanes = G.mode === "trilhas", calm = OPT.calm === 1;
+  const layers = layersNow();
+  const laneKeys = ["voce", ...layers].slice(0, 6);
+  if (laneKeys.length < 2) laneKeys.push("eco");
+  const notes = makeNotes(i, song, laneKeys.length);
+  const t0 = A.now() + 0.25, spb = 60 / song.bpm;
+  P = {i, ch, song, notes, t0, spb, lanes, laneKeys, n: laneKeys.length,
+    approach: ch.approach * (calm ? 1.3 : 1), travel: ch.lane * (calm ? 1.25 : 1),
+    win: calm ? [0.09, 0.17, 0.25] : [0.06, 0.12, 0.18],
     counts: {perfect: 0, good: 0, ok: 0, miss: 0}, pts: 0, judged: 0, combo: 0, maxCombo: 0, paused: false, done: false,
-    endT: song.chords.length * 4 * spb, keys: {}, ptrs: {}};
-  A.playBacking(song, t0, layersNow());
+    endT: song.chords.length * 4 * spb, amp: laneKeys.map(() => 0), press: laneKeys.map(() => 0)};
+  A.playBacking(song, t0, new Set(layers));
   $("hChap").textContent = ch.name; $("hAcc").textContent = "100%"; $("hCombo").textContent = ""; $("hProg").style.width = "0";
+  if (lanes) buildLaneUI();
   show("hud");
 }
 const songTime = () => A.now() - P.t0;
+
+// geometria das cordas (em pixel do canvas). mexe aq se quiser as cordas mais altas/baixas
+function geo() {
+  // cordas grudadas embaixo. espaco entre elas fica entre 14 e 22px do canvas
+  const gap = Math.max(14, Math.min(22, H * 0.36 / P.n)), y1 = Math.round(H * 0.97 - gap / 2), y0 = Math.round(y1 - gap * P.n);
+  const hitX = Math.max(30, Math.round(W * 0.2));
+  return {y0, y1, hitX, gap, ly: k => Math.round(y0 + (k + 0.5) * gap)};
+}
+function laneInfo(k) {
+  const key = P.laneKeys[k];
+  if (key === "voce") return {name: "você", col: "#f4ecd8"};
+  if (key === "eco") return {name: "silêncio", col: "#6a6580"};
+  return {name: D.INSTRUMENTS[key].name, col: D.INSTRUMENTS[key].col};
+}
+function buildLaneUI() {
+  const box = $("laneUI"); box.innerHTML = "";
+  for (let k = 0; k < P.n; k++) {
+    const d = document.createElement("div"), info = laneInfo(k);
+    d.className = "lane"; d.innerHTML = `<span class="g">${IN.laneGlyph(P.n, k)}</span><span class="nm" style="color:${info.col}">${info.name}</span>`;
+    box.appendChild(d);
+  }
+  placeLaneUI();
+}
+function placeLaneUI() {
+  if (!P || !P.lanes) return;
+  const g = geo();
+  [...$("laneUI").children].forEach((d, k) => { d.style.top = (g.ly(k) / H * 100) + "%"; d.style.width = (g.hitX / W * 100 - 1) + "%"; });
+}
+IN.on("device", () => {
+  if (P && P.lanes) [...$("laneUI").children].forEach((d, k) => { d.querySelector(".g").innerHTML = IN.laneGlyph(P.n, k); });
+  if (current === "controls") renderControls();
+  if (current === "loading") renderPadStatus();
+  if (current === "card") $("cHint").innerHTML = IN.device === "pad" ? "aperte " + IN.glyph("pad", 0) + " para começar" : "clique ou aperte ESPAÇO para começar";
+});
+
 function judge(n, res, tnow) {
   n.res = res; n.tj = tnow;
   const J = JUDGE[res];
   P.counts[res]++; P.pts += J.pts; P.judged++;
-  if (res === "miss") { P.combo = 0; A.sfx("miss"); popAt(n, "memória perdida", "#8a85a0", true); }
-  else { P.combo++; P.maxCombo = Math.max(P.maxCombo, P.combo); popAt(n, J.txt, J.col); burst(n); }
+  if (res === "miss") { P.combo = 0; A.sfx("miss"); }
+  else { P.combo++; P.maxCombo = Math.max(P.maxCombo, P.combo); burst(n); if (P.lanes) P.amp[n.lane] = 2.2; }
+  popAt(n, J.txt, J.col, res === "miss");
   const c = G.cats[n.cat] || (G.cats[n.cat] = {hit: 0, tot: 0});
   c.tot++; if (res !== "miss") c.hit++;
   G.life.push([P.i, n.cat, res === "miss" ? 0 : 1]);
@@ -172,6 +233,19 @@ function judge(n, res, tnow) {
   $("hCombo").textContent = P.combo >= 5 ? "×" + P.combo : "";
   cv.style.filter = "saturate(" + (0.25 + 0.75 * acc).toFixed(2) + ")";
 }
+// acertou: toca o piano e ve se eh nota longa
+function hitNote(n, dt, src) {
+  const res = dt <= P.win[0] ? "perfect" : dt <= P.win[1] ? "good" : "ok";
+  const vel = res === "perfect" ? 1 : res === "good" ? 0.85 : 0.7;
+  if (n.hold) {
+    n.st = 1; n.res0 = res; n.by = src;
+    n.v = A.INST.piano(n.midi, A.now(), n.end - n.t + 0.6, vel);
+  } else {
+    n.st = 2; A.INST.piano(n.midi, A.now(), Math.min(n.dur, 1.6), vel);
+    judge(n, res, songTime());
+  }
+}
+// modo toque: acha a nota perto do clique (ou a mais cedo se for teclado/controle)
 function tryHit(px, py, src) {
   if (!P || P.paused || P.done) return;
   const t = songTime(), wOk = P.win[2];
@@ -180,18 +254,21 @@ function tryHit(px, py, src) {
     if (n.st !== 0) continue;
     const dt = Math.abs(t - n.t);
     if (dt > wOk) { if (n.t - t > wOk) break; continue; }
-    if (px != null) { const d = Math.hypot(n.x * W - px, n.y * H - py); if (d > 14) continue; }
+    if (px != null && Math.hypot(n.x * W - px, n.y * H - py) > 14) continue;
     if (dt < bd) { bd = dt; best = n; }
   }
-  if (!best) return;
-  const res = bd <= P.win[0] ? "perfect" : bd <= P.win[1] ? "good" : "ok";
-  const vel = res === "perfect" ? 1 : res === "good" ? 0.85 : 0.7;
-  if (best.hold) {
-    best.st = 1; best.res0 = res; best.by = src;
-    best.v = A.INST.piano(best.midi, A.now(), best.end - best.t + 0.6, vel);
-  } else {
-    best.st = 2; A.INST.piano(best.midi, A.now(), Math.min(best.dur, 1.6), vel);
-    judge(best, res, t);
+  if (best) hitNote(best, bd, src);
+}
+// modo trilhas: apertou a corda k
+function laneDown(k, src) {
+  if (!P || P.paused || P.done || k < 0 || k >= P.n) return;
+  P.press[k] = 1;
+  const t = songTime(), wOk = P.win[2];
+  for (const n of P.notes) {
+    if (n.st !== 0 || n.lane !== k) continue;
+    if (n.t - t > wOk) break;
+    const dt = Math.abs(t - n.t);
+    if (dt <= wOk) { hitNote(n, dt, src); return; }
   }
 }
 function release(src) {
@@ -214,14 +291,56 @@ function updateSong() {
   $("hProg").style.width = (prog * 100).toFixed(1) + "%";
   if (t > P.endT + 0.5) finishSong();
 }
-function drawNotes() {
-  if (!P) return;
+function disc(X, Y, r, col, a) {
+  cx.globalAlpha = a; cx.fillStyle = col;
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) cx.fillRect(X + x, Y + y, 1, 1);
+  cx.globalAlpha = 1;
+}
+// desenha as cordas, a linha e as notas correndo
+function drawLanes() {
+  const t = songTime(), g = geo(), fade = P.ch.fade, speed = (W - g.hitX) / P.travel;
+  cx.globalAlpha = 0.72; cx.fillStyle = "#07051a"; cx.fillRect(0, g.y0 - Math.round(g.gap / 2) - 2, W, g.y1 - g.y0 + g.gap + 4); cx.globalAlpha = 1;
+  for (let k = 0; k < P.n; k++) {
+    const ly = g.ly(k), col = laneInfo(k).col, amp = P.amp[k];
+    cx.fillStyle = col; cx.globalAlpha = 0.5;
+    for (let x = g.hitX; x < W; x++) cx.fillRect(x, ly + Math.round(Math.sin(x * 0.55 + t * 55) * amp * Math.max(0, 1 - (x - g.hitX) / (W * 0.8))), 1, 1);
+    cx.globalAlpha = 1;
+    P.amp[k] *= 0.88;
+    // receptor: o circulo onde a nota tem q ser apertada
+    if (P.press[k]) disc(g.hitX, ly, 6, col, 0.35);
+    R.ring(cx, g.hitX, ly, 6, col, 0.9);
+    P.press[k] = Math.max(0, P.press[k] - 0.08);
+  }
+  cx.fillStyle = "#f4ecd8"; cx.globalAlpha = 0.25; cx.fillRect(g.hitX, g.y0 - Math.round(g.gap / 2), 1, g.y1 - g.y0 + g.gap); cx.globalAlpha = 1;
+  for (let k = P.notes.length - 1; k >= 0; k--) {
+    const n = P.notes[k], ly = g.ly(n.lane), cat = D.CATS[n.cat], col = laneInfo(n.lane).col;
+    let X = Math.round(g.hitX + (n.t - t) * speed);
+    const tailX = Math.round(g.hitX + (n.end - t) * speed);
+    if (X > W + 12) continue;
+    if (n.st === 2) {
+      const a = 1 - (t - n.tj) / 0.35;
+      if (a <= 0) continue;
+      if (n.res === "miss") R.icon(cx, cat.icon, X - 4, ly - 4 + Math.round((1 - a) * 6), cat.col, a * 0.8, true);
+      else R.ring(cx, g.hitX, ly, 6 + Math.round((1 - a) * 7), col, a);
+      continue;
+    }
+    if (n.st === 1) X = g.hitX;
+    if (n.hold && tailX > X) {
+      cx.globalAlpha = (n.st === 1 ? 0.9 : 0.5) * fade; cx.fillStyle = col;
+      cx.fillRect(X, ly - 1, tailX - X, 3); cx.fillRect(tailX - 1, ly - 3, 2, 7);
+      cx.globalAlpha = 1;
+    }
+    disc(X, ly, 6, "#07051a", 0.7);
+    R.icon(cx, cat.icon, X - 4, ly - 4 - (n.st === 1 && Math.sin(t * 20) > 0 ? 1 : 0), cat.col, n.st === 1 ? 1 : fade);
+  }
+}
+// modo toque: anel q fecha em volta da nota
+function drawTouch() {
   const t = songTime(), fade = P.ch.fade;
   for (let k = P.notes.length - 1; k >= 0; k--) {
     const n = P.notes[k];
-    const show0 = n.st === 0 && t >= n.t - P.approach;
-    const fading = n.st === 2 && t - n.tj < 0.35;
-    if (!show0 && n.st !== 1 && !fading) continue;
+    const vis = n.st === 0 && t >= n.t - P.approach, fading = n.st === 2 && t - n.tj < 0.35;
+    if (!vis && n.st !== 1 && !fading) continue;
     const X = Math.round(n.x * W), Y = Math.round(n.y * H), cat = D.CATS[n.cat];
     if (fading) {
       const a = 1 - (t - n.tj) / 0.35;
@@ -231,21 +350,25 @@ function drawNotes() {
     }
     const pre = Math.max(0, n.t - t), appear = Math.min(1, (t - (n.t - P.approach)) / 0.2);
     const alpha = appear * (n.st === 1 ? 1 : fade);
-    // fundo
-    cx.globalAlpha = 0.55 * alpha; cx.fillStyle = "#07051a";
-    for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (x * x + y * y <= 36) cx.fillRect(X + x, Y + y, 1, 1);
-    cx.globalAlpha = 1;
+    disc(X, Y, 6, "#07051a", 0.55 * alpha);
     if (n.hold) R.ring(cx, X, Y, 8, cat.col, alpha * 0.9);
     if (n.st === 1) {
-      const frac = Math.min(1, (t - n.t) / (n.end - n.t));
-      R.arc(cx, X, Y, 10, frac, cat.col);
+      R.arc(cx, X, Y, 10, Math.min(1, (t - n.t) / (n.end - n.t)), cat.col);
       R.icon(cx, cat.icon, X - 4, Y - 4 - (Math.sin(t * 20) > 0 ? 1 : 0), cat.col, 1);
     } else {
-      R.ring(cx, X, Y, 7 + Math.round(pre / P.approach * 18), cat.col, alpha * (P.ch.fade < 1 ? 0.6 : 1), pre < 0.12 ? 2 : 1);
+      R.ring(cx, X, Y, 7 + Math.round(pre / P.approach * 18), cat.col, alpha * (fade < 1 ? 0.6 : 1), pre < 0.12 ? 2 : 1);
       R.icon(cx, cat.icon, X - 4, Y - 4, cat.col, alpha);
     }
   }
-  // fagulhas
+}
+const sparks = [];
+function noteXY(n) { if (P.lanes) { const g = geo(); return [g.hitX, g.ly(n.lane)]; } return [n.x * W, n.y * H]; }
+function burst(n) {
+  const col = D.CATS[n.cat].col, [x, y] = noteXY(n);
+  for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, v = 0.4 + Math.random() * 0.8;
+    sparks.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.3, l: 18 + Math.random() * 10, c: Math.random() < 0.3 ? "#ffffff" : col}); }
+}
+function drawSparks() {
   for (let k = sparks.length - 1; k >= 0; k--) {
     const s = sparks[k]; s.x += s.vx; s.y += s.vy; s.vy += 0.03; s.l -= 1;
     cx.fillStyle = s.c; cx.globalAlpha = Math.max(0, s.l / 24); cx.fillRect(s.x | 0, s.y | 0, 1, 1);
@@ -253,17 +376,10 @@ function drawNotes() {
   }
   cx.globalAlpha = 1;
 }
-const sparks = [];
-function burst(n) {
-  const col = D.CATS[n.cat].col;
-  for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, v = 0.4 + Math.random() * 0.8;
-    sparks.push({x: n.x * W, y: n.y * H, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.3, l: 18 + Math.random() * 10, c: Math.random() < 0.3 ? "#ffffff" : col}); }
-}
 function popAt(n, txt, col, small) {
-  if (!txt) return;
-  const d = document.createElement("div");
+  const d = document.createElement("div"), [x, y] = noteXY(n);
   d.className = "pop" + (small ? " small" : ""); d.textContent = txt; d.style.color = col;
-  d.style.left = (n.x * 100) + "%"; d.style.top = (n.y * 100 - 5) + "%";
+  d.style.left = (x / W * 100 + (P.lanes ? 6 : 0)) + "%"; d.style.top = (y / H * 100 - (P.lanes ? 2 : 5)) + "%";
   $("fx").appendChild(d); setTimeout(() => d.remove(), 750);
 }
 function toast(txt, col) {
@@ -278,7 +394,7 @@ function finishSong() {
   G.chap[P.i] = {acc, hit: tot - c.miss, tot, maxCombo: P.maxCombo, ...c};
   $("rTitle").textContent = P.ch.name;
   $("rScore").textContent = Math.round(acc * 100) + "%";
-  $("rGrid").innerHTML = [["LINDO", c.perfect, "#ffcf6b"], ["BOM", c.good, "#7ad8ff"], ["QUASE", c.ok, "#b49cff"], ["PERDIDAS", c.miss, "#8a85a0"]]
+  $("rGrid").innerHTML = [["PERFEITO", c.perfect, "#ffcf6b"], ["BOM", c.good, "#7ad8ff"], ["QUASE", c.ok, "#b49cff"], ["ERROU", c.miss, "#8a85a0"]]
     .map(([l, v, col]) => `<div style="color:${col}"><b>${v}</b>${l}</div>`).join("");
   const per = {};
   P.notes.forEach(n => { const o = per[n.cat] || (per[n.cat] = [0, 0]); o[1]++; if (n.res !== "miss") o[0]++; });
@@ -289,10 +405,7 @@ function finishSong() {
 
 // ---------- escolhas ----------
 let choiceQueue = [], typing = null;
-function runChoices(i) {
-  choiceQueue = D.CHOICES.filter(c => c.after === i);
-  nextChoice();
-}
+function runChoices(i) { choiceQueue = D.CHOICES.filter(c => c.after === i); nextChoice(); }
 function nextChoice() {
   let c;
   while ((c = choiceQueue.shift()) && c.when && !c.when(G)) {}
@@ -301,7 +414,7 @@ function nextChoice() {
   $("chAge").textContent = "AOS " + c.age + " ANOS";
   const box = $("chOpts"); box.innerHTML = "";
   typeText($("chText"), c.text, () => {
-    const opts = c.event ? [{t: "Seguir em frente", event: true}] : c.options;
+    const opts = c.event ? [{t: "Seguir em frente"}] : c.options;
     opts.forEach((o, k) => {
       const b = document.createElement("button");
       b.className = "px"; b.textContent = (c.event ? "" : (k + 1) + ". ") + o.t;
@@ -309,10 +422,12 @@ function nextChoice() {
       b.addEventListener("click", () => pick(c, o));
       box.appendChild(b);
     });
+    if (IN.device === "pad") focusFirst();
   });
 }
 function pick(c, o) {
   A.sfx("choose");
+  $("chOpts").innerHTML = "";
   const src = c.event ? c : o;
   if (c.event && c.apply) c.apply(G);
   for (const [k, v] of Object.entries(o.fx || {})) G.stats[k] = (G.stats[k] || 0) + v;
@@ -325,27 +440,28 @@ function pick(c, o) {
 function typeText(el, text, done) {
   clearInterval(typing); el.textContent = ""; let k = 0;
   const finish = () => { clearInterval(typing); typing = null; el.textContent = text; el.onclick = null; done(); };
-  el.onclick = finish;
+  el.onclick = finish; el._finish = finish;
   typing = setInterval(() => { k += 2; el.textContent = text.slice(0, k); if (k >= text.length) finish(); }, 28);
 }
 
-// ---------- morte e epílogo ----------
+// ---------- morte e final ----------
 function ratio(cat, def) { const c = G.cats[cat]; return c && c.tot ? c.hit / c.tot : def; }
+// idade da morte: saude pesa mt. se achar q ta morrendo cedo/tarde dms mexe no 74
 function computeDeath() {
   const h = ratio("saude", 0.6);
-  let a = 74 + (h - 0.6) * 30 + G.stats.saude * 2 + (G.flags.partner ? 2 : 0) - (G.stats.ambicao >= 4 ? 3 : 0) + Math.round(Math.random() * 4 - 2);
+  const a = 74 + (h - 0.6) * 30 + G.stats.saude * 2 + (G.flags.partner ? 2 : 0) - (G.stats.ambicao >= 4 ? 3 : 0) + Math.round(Math.random() * 4 - 2);
   return Math.max(64, Math.min(97, Math.round(a)));
 }
 function narrative() {
-  const N = G.name, out = [], acc = k => (G.chap[k] || {acc: 0.7}).acc;
+  const N = G.name, out = [], acc = k => (G.chap[k] || {acc: 0.7}).acc, mood = k => D.MOOD_LINES[G.moods[k]] || "";
   out.push(acc(0) > 0.8 ? `${N} nasceu numa manhã comum e foi uma criança que não deixava nada passar: cada bola, cada estrela, cada abraço.`
     : acc(0) > 0.55 ? `${N} nasceu numa manhã comum e teve uma infância de joelho ralado e janela acesa.`
     : `${N} nasceu numa manhã comum. Foi uma infância distraída; muita coisa passou sem que você visse.`);
   const logs = a => G.logs.filter(l => l.after === a).map(l => l.text).join(" ");
   if (logs(0)) out.push(logs(0));
-  out.push((acc(1) > 0.75 ? "A adolescência veio alta e rápida, e você dançou junto. " : "A adolescência veio alta e rápida, e às vezes você ficou para trás. ") + logs(1));
-  out.push((acc(2) > 0.7 ? "Na vida adulta, deu conta de tudo ao mesmo tempo, quase sempre. " : "Na vida adulta, tudo chegava junto, e nem tudo deu para segurar. ") + logs(2));
-  out.push((acc(3) > 0.7 ? "Na meia-idade, aprendeu a escolher o que segurar. " : "A meia-idade passou mais rápido do que você esperava. ") + logs(3));
+  out.push([mood(1), acc(1) > 0.75 ? "Você dançou junto." : "Às vezes, você ficou para trás.", logs(1)].filter(Boolean).join(" "));
+  out.push([mood(2), acc(2) > 0.7 ? "Deu conta de quase tudo." : "Nem tudo deu para segurar.", logs(2)].filter(Boolean).join(" "));
+  out.push([mood(3), acc(3) > 0.7 ? "Aprendeu a escolher o que segurar." : "Passou mais rápido do que você esperava.", logs(3)].filter(Boolean).join(" "));
   out.push(acc(4) > 0.7 ? "Na velhice, prestou atenção nas notas mais fracas. Eram as mais bonitas."
     : "Na velhice, as notas ficaram fracas, e algumas memórias foram embora antes de você.");
   const cs = Object.entries(G.cats).filter(([, c]) => c.tot >= 4).map(([k, c]) => [k, c.hit / c.tot]).sort((a, b) => b[1] - a[1]);
@@ -357,7 +473,7 @@ function narrative() {
     out.push(s);
   }
   out.push(`${N} faleceu aos ${G.deathAge} anos, ${G.flags.partner ? "de mãos dadas com quem amava" : G.flags.child ? "com o filho dormindo na poltrona ao lado" : "numa tarde calma, com a janela aberta"}.`);
-  const L = [...layersNow()].map(k => D.INSTRUMENTS[k].name);
+  const L = layersNow().map(k => D.INSTRUMENTS[k].name);
   out.push(L.length ? `No seu funeral, tocaram ${L.length > 1 ? L.slice(0, -1).join(", ") + " e " + L[L.length - 1] : L[0]}. E um piano, que era você.`
     : "No seu funeral, tocou só um piano. Mas tocou bonito.");
   return out;
@@ -381,49 +497,41 @@ function epilogue() {
   const box = $("eText"); box.innerHTML = "";
   const paras = narrative();
   paras.forEach(t => { const p = document.createElement("p"); p.textContent = t; box.appendChild(p); });
-  // a música da sua vida: as notas que você tocou, em sequência
+  // a msc da sua vida: as notas q vc acertou, uma atras da outra. as q errou viram silencio
   A.init();
   const mel = G.melody, n = Math.min(72, mel.length), step = mel.length / Math.max(1, n), t0 = A.now() + 1.2, gap = 0.42;
-  const chords = [];
-  const prog = ["C", "G", "Am", "F"].map(chordMidi);
+  const prog = ["C", "G", "Am", "F"].map(chordMidi), chords = [];
   for (let k = 0; k < Math.ceil(n * gap / 3.2) + 2; k++) chords.push(prog[k % 4]);
-  A.playBacking({bpm: 75, drums: 0, chords, vel: 0.8}, t0, layersNow());
+  A.playBacking({bpm: 75, style: "velho", chords, vel: 0.8}, t0, new Set(layersNow()));
   for (let k = 0; k < n; k++) { const m = mel[Math.floor(k * step)]; if (m) A.INST.piano(m, t0 + k * gap, 0.8, 0.8); }
   epiTimers.forEach(clearTimeout); epiTimers = [];
   [...box.children].forEach((p, k) => epiTimers.push(setTimeout(() => p.classList.add("show"), 1500 + k * 3600)));
   epiTimers.push(setTimeout(epiEnd, 1500 + paras.length * 3600 + 800));
 }
 function epiEnd() {
+  if (!$("eEnd").hidden) return;
   epiTimers.forEach(clearTimeout); epiTimers = [];
   [...$("eText").children].forEach(p => p.classList.add("show"));
   $("bSkip").hidden = true; $("eEnd").hidden = false;
   $("eName").textContent = G.name;
   $("eDates").textContent = G.deathAge + " anos de música";
   $("eEpitaph").textContent = "“" + epitaph() + "”";
-  // partitura
-  const sh = $("sheet"), cols = 48, cell = 4, rows = Math.ceil(G.life.length / cols) + 4;
-  sh.width = cols * cell; sh.height = rows * cell;
-  const c = sh.getContext("2d"); c.clearRect(0, 0, sh.width, sh.height);
-  let r = 0, col = 0, lastCh = 0;
-  const used = new Set();
+  // partitura: cada quadradinho eh uma nota da vida. cinza = o q passou
+  const sh = $("sheet"), cols = 48, cell = 4;
+  const cells = []; let r = 0, col = 0, lastCh = 0;
   G.life.forEach(([ch, cat, hit]) => {
     if (ch !== lastCh) { r++; col = 0; lastCh = ch; }
     if (col >= cols) { col = 0; r++; }
-    c.fillStyle = hit ? D.CATS[cat].col : "#2b2742"; if (hit) used.add(cat);
-    c.fillRect(col * cell, r * cell, cell - 1, cell - 1); col++;
+    cells.push([col++, r, cat, hit]);
   });
-  sh.height = (r + 1) * cell;
-  // redesenha depois de ajustar altura
-  r = 0; col = 0; lastCh = 0;
-  G.life.forEach(([ch, cat, hit]) => {
-    if (ch !== lastCh) { r++; col = 0; lastCh = ch; }
-    if (col >= cols) { col = 0; r++; }
-    c.fillStyle = hit ? D.CATS[cat].col : "#2b2742"; c.fillRect(col * cell, r * cell, cell - 1, cell - 1); col++;
-  });
+  sh.width = cols * cell; sh.height = (r + 1) * cell;
+  const c = sh.getContext("2d"), used = new Set();
+  cells.forEach(([x, y, cat, hit]) => { c.fillStyle = hit ? D.CATS[cat].col : "#2b2742"; if (hit) used.add(cat); c.fillRect(x * cell, y * cell, cell - 1, cell - 1); });
   $("eLegend").innerHTML = [...used].map(k => `<span><i style="background:${D.CATS[k].col}"></i>${D.CATS[k].label}</span>`).join("") +
     `<span><i style="background:#2b2742"></i>o que passou</span>`;
+  if (IN.device === "pad") focusFirst();
 }
-// estrelas subindo no epílogo
+// estrelinhas subindo no final
 const floaters = [];
 function drawFloaters(dt) {
   if (!epiFloat) return;
@@ -440,24 +548,28 @@ function drawFloaters(dt) {
   }
 }
 
-// ---------- música do menu ----------
-let menuLoop = null;
-function playMenuMusic(on) {
-  clearTimeout(menuLoop);
-  if (!on || !A.ready) return;
-  const prog = ["C", "Am", "F", "G", "C", "Am", "Dm", "G"].map(chordMidi), chords = [];
-  for (let k = 0; k < 16; k++) chords.push(prog[k % 8]);
-  const song = {bpm: 76, drums: 0, chords, vel: 0.9}, t0 = A.now() + 0.2;
-  A.playBacking(song, t0, new Set(["caixinha", "cello"]));
-  menuLoop = setTimeout(() => playMenuMusic(current === "menu" || current === "options" && optReturn === "menu" || current === "about"), chords.length * 4 * 60 / 76 * 1000 - 300);
+// ---------- msc do menu: fica em loop enqnt ta nas telas do menu ----------
+const MENU_SCREENS = new Set(["menu", "options", "controls", "about", "modeScr"]);
+let menuOn = false;
+function playMenuMusic() {
+  if (menuOn || !A.ready) return;
+  menuOn = true;
+  const s = parseSong("menu");
+  const loop = () => {
+    if (!menuOn) return;
+    A.playBacking({...s, melody: s.notes}, A.now() + 0.2, new Set(), () => { if (menuOn && MENU_SCREENS.has(current)) loop(); else menuOn = false; });
+  };
+  loop();
 }
+function stopMenuMusic() { menuOn = false; A.stopBacking(); }
 
 // ---------- loop principal ----------
 let last = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  IN.poll();
   if (scene) { cx.drawImage(scene.cv, 0, 0); R.animate(cx, scene, t, dt); }
-  if (current === "hud" || current === "pause") { updateSong(); drawNotes(); }
+  if (P && (current === "hud" || current === "pause")) { updateSong(); P.lanes ? drawLanes() : drawTouch(); drawSparks(); }
   drawFloaters(dt);
   if (current === "loading") drawBounce(t);
   requestAnimationFrame(frame);
@@ -470,28 +582,85 @@ function drawBounce(t) {
   bc.fillStyle = "#3b2f6b"; bc.fillRect(2, 11, 8 - Math.round(b * 2), 1);
 }
 
-// ---------- entrada ----------
+// ---------- navegar nos menus c controle ou setas ----------
+function focusables() {
+  return [...$(current).querySelectorAll("button:not([disabled]), a.px, input")].filter(el => el.offsetParent !== null && !el.closest("[hidden]"));
+}
+function setFocus(el) {
+  document.querySelectorAll(".gpf").forEach(e => e.classList.remove("gpf"));
+  if (!el) return;
+  el.classList.add("gpf"); el.focus({preventScroll: false});
+  A.sfx("hover");
+}
+function focusFirst() { const f = focusables(); if (f.length && !f.includes(document.activeElement)) setFocus(f[0]); }
+function moveFocus(d) {
+  const f = focusables(); if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  setFocus(f[i < 0 ? 0 : (i + d + f.length) % f.length]);
+}
+function goBack() {
+  if (current === "pause") return resumeGame();
+  const b = BACK[current]; if (!b) return;
+  A.sfx("click"); show(typeof b === "function" ? b() : b);
+}
+function nudge(el, d) {
+  if (el && el.type === "range") { el.value = +el.value + d * 5; el.dispatchEvent(new Event("input")); return true; }
+  return false;
+}
+
+IN.on("down", b => {
+  if (current === "splash") return leaveSplash();
+  if (current === "hud" && P) {
+    if (b === 9) return pauseGame();
+    if (P.lanes) { const k = IN.PAD[P.n].indexOf(b); if (k >= 0) laneDown(k, "g" + b); }
+    else if (b === 0) tryHit(null, null, "g0");
+    return;
+  }
+  if (current === "card" && (b === 0 || b === 9)) return beginSong();
+  if (current === "pause" && b === 9) return resumeGame();
+  if (current === "choice" && b === 0 && typing) return $("chText")._finish();
+  if (current === "controls") $("ctTest").innerHTML = "você apertou: " + IN.glyph("pad", b);
+  if (b === 12) moveFocus(-1);
+  else if (b === 13) moveFocus(1);
+  else if (b === 14) { if (!nudge(document.activeElement, -1)) moveFocus(-1); }
+  else if (b === 15) { if (!nudge(document.activeElement, 1)) moveFocus(1); }
+  else if (b === 0) { const el = document.activeElement; if (el && el !== document.body && el.click) el.click(); else focusFirst(); }
+  else if (b === 1) goBack();
+});
+IN.on("up", b => release("g" + b));
+
+// ---------- mouse / toque / teclado ----------
 addEventListener("pointerdown", e => {
-  if (current !== "hud" || e.target.closest("button")) return;
+  if (current !== "hud" || !P || e.target.closest("button")) return;
   e.preventDefault();
-  tryHit(e.clientX / innerWidth * W, e.clientY / innerHeight * H, "p" + e.pointerId);
+  const px = e.clientX / innerWidth * W, py = e.clientY / innerHeight * H;
+  if (P.lanes) {
+    // no celular da pra tocar direto na corda
+    const g = geo();
+    if (py >= g.y0 - g.gap / 2 && py <= g.y1 + g.gap / 2) laneDown(Math.max(0, Math.min(P.n - 1, Math.floor((py - g.y0) / g.gap))), "p" + e.pointerId);
+  } else tryHit(px, py, "p" + e.pointerId);
 }, {passive: false});
 addEventListener("pointerup", e => release("p" + e.pointerId));
 addEventListener("pointercancel", e => release("p" + e.pointerId));
-const HIT_KEYS = new Set(["Space", "KeyZ", "KeyX", "KeyJ", "KeyK", "Enter"]);
 addEventListener("keydown", e => {
   if (current === "splash") { leaveSplash(); return; }
-  if (current === "hud") {
+  if (current === "hud" && P) {
     if (e.code === "Escape" || e.code === "KeyP") { pauseGame(); return; }
-    if (HIT_KEYS.has(e.code) && !e.repeat) { e.preventDefault(); tryHit(null, null, "k" + e.code); }
+    if (e.repeat) return;
+    if (P.lanes) { const k = IN.KEYS[P.n].indexOf(e.code); if (k >= 0) { e.preventDefault(); laneDown(k, "k" + e.code); } }
+    else if (["Space", "KeyZ", "KeyX", "Enter"].includes(e.code)) { e.preventDefault(); tryHit(null, null, "k" + e.code); }
     return;
   }
   if (current === "pause" && e.code === "Escape") { resumeGame(); return; }
   if (current === "card" && (e.code === "Space" || e.code === "Enter")) { e.preventDefault(); beginSong(); return; }
   if (current === "choice" && /^Digit[1-3]$/.test(e.code)) { const b = $("chOpts").children[+e.code.slice(5) - 1]; b && b.click(); return; }
-  if (e.code === "Escape" && (current === "options" || current === "about")) show(current === "options" ? optReturn : "menu");
+  if (current === "controls") $("ctTest").innerHTML = "você apertou: " + IN.glyph("kb", e.code);
+  if (e.target.tagName === "INPUT" && e.target.type === "text") return;
+  if (e.code === "ArrowDown") { e.preventDefault(); moveFocus(1); }
+  if (e.code === "ArrowUp") { e.preventDefault(); moveFocus(-1); }
+  if (e.code === "Escape") goBack();
 });
-addEventListener("keyup", e => { if (HIT_KEYS.has(e.code)) release("k" + e.code); });
+addEventListener("keyup", e => release("k" + e.code));
 document.addEventListener("visibilitychange", () => { if (document.hidden && current === "hud") pauseGame(); });
 
 function pauseGame() { if (!P || P.done) return; P.paused = true; A.suspend(); show("pause"); }
@@ -500,11 +669,11 @@ $("bPause").addEventListener("click", pauseGame);
 $("bResume").addEventListener("click", () => { A.sfx("click"); resumeGame(); });
 $("bPauseOpt").addEventListener("click", () => { optReturn = "pause"; show("options"); });
 $("bQuit").addEventListener("click", () => { P = null; A.stopBacking(); A.resume(); goMenu(); });
-$("card").addEventListener("click", () => beginSong());
+$("card").addEventListener("click", beginSong);
 $("bNext").addEventListener("click", () => { A.sfx("click"); runChoices(G.chapter); });
 $("bSkip").addEventListener("click", epiEnd);
-$("bAgain").addEventListener("click", () => { A.sfx("click"); A.stopBacking(); epiFloat = false; floaters.length = 0; startLoading(); });
-$("bMenu2").addEventListener("click", () => { A.stopBacking(); epiFloat = false; floaters.length = 0; goMenu(); });
+$("bAgain").addEventListener("click", () => { A.sfx("click"); A.stopBacking(); epiFloat = false; floaters.length = 0; P = null; show("modeScr"); });
+$("bMenu2").addEventListener("click", () => { A.stopBacking(); epiFloat = false; floaters.length = 0; P = null; goMenu(); });
 
 // ---------- abertura e menu ----------
 $("sDev").textContent = C.devName + " apresenta";
@@ -517,19 +686,24 @@ $("splash").addEventListener("click", leaveSplash);
 function goMenu() {
   setScene("menu", null); cv.style.filter = "";
   $("bContinue").hidden = !loadGame();
-  show("menu"); playMenuMusic(true);
+  show("menu"); playMenuMusic();
 }
 document.querySelectorAll("[data-go]").forEach(b => {
   b.addEventListener("mouseenter", () => A.sfx("hover"));
   b.addEventListener("click", () => {
-    A.init(); A.sfx("click");
+    A.init(); A.sfx("click"); playMenuMusic();
     const g = b.dataset.go;
-    if (g === "play") { saveGame(null); startLoading(); }
-    else if (g === "back") show(optReturn);
+    if (g === "back") show(optReturn);
     else { if (g === "options") optReturn = "menu"; show(g); }
   });
 });
-$("bContinue").addEventListener("click", () => { A.sfx("click"); const g = loadGame(); if (!g) return; G = g; startLoading(true); });
+// escolha do modo. toque so libera c mouse (pc)
+const hasMouse = matchMedia("(pointer: fine)").matches;
+if (!hasMouse) { $("mToque").disabled = true; $("mToqueNote").textContent = "Precisa de mouse. Só no PC."; }
+$("mTrilhas").addEventListener("click", () => { A.sfx("choose"); saveGame(null); G = null; startLoading("trilhas"); });
+$("mToque").addEventListener("click", () => { A.sfx("choose"); saveGame(null); G = null; startLoading("toque"); });
+[$("mTrilhas"), $("mToque")].forEach(b => b.addEventListener("mouseenter", () => A.sfx("hover")));
+$("bContinue").addEventListener("click", () => { A.sfx("click"); const g = loadGame(); if (!g) return; G = g; startLoading(G.mode, true); });
 $("bContinue").addEventListener("mouseenter", () => A.sfx("hover"));
 function linkBtn(id, url, label) {
   const a = $(id);
@@ -539,51 +713,74 @@ function linkBtn(id, url, label) {
 }
 linkBtn("bStripe", C.stripeUrl, "APOIE"); linkBtn("bVakinha", C.vakinhaUrl, "VAKINHA");
 
-// ---------- opções ----------
-const SCALES = ["GRANDE", "MÉDIO", "PEQUENO"], MODES = ["NORMAL", "CALMO"];
-$("vMus").value = OPT.mus; $("vSfx").value = OPT.sfx; $("tScale").textContent = SCALES[OPT.scale]; $("tMode").textContent = MODES[OPT.mode];
+// ---------- opcoes ----------
+const SCALES = ["GRANDE", "MÉDIO", "PEQUENO"], CALM = ["NORMAL", "CALMO"], PADS = ["AUTOMÁTICO", "XBOX", "PLAYSTATION"];
+$("vMus").value = OPT.mus; $("vSfx").value = OPT.sfx; $("tScale").textContent = SCALES[OPT.scale]; $("tMode").textContent = CALM[OPT.calm];
 $("vMus").oninput = e => { OPT.mus = +e.target.value; A.setVol(OPT.mus / 100, OPT.sfx / 100); saveOpt(); };
 $("vSfx").oninput = e => { OPT.sfx = +e.target.value; A.setVol(OPT.mus / 100, OPT.sfx / 100); A.sfx("hover"); saveOpt(); };
 $("tScale").onclick = () => { OPT.scale = (OPT.scale + 1) % 3; $("tScale").textContent = SCALES[OPT.scale]; A.sfx("click"); saveOpt(); rebuild(); };
-$("tMode").onclick = () => { OPT.mode = (OPT.mode + 1) % 2; $("tMode").textContent = MODES[OPT.mode]; A.sfx("click"); saveOpt(); };
+$("tMode").onclick = () => { OPT.calm = (OPT.calm + 1) % 2; $("tMode").textContent = CALM[OPT.calm]; A.sfx("click"); saveOpt(); };
 $("tFull").onclick = async () => { A.sfx("click"); try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch (e) {} };
 document.addEventListener("fullscreenchange", () => { const on = !!document.fullscreenElement; $("tFull").setAttribute("aria-pressed", on); $("tFull").textContent = on ? "SIM" : "NÃO"; });
+$("bControls").addEventListener("click", () => { A.sfx("click"); renderControls(); show("controls"); });
+$("tPad").onclick = () => { OPT.pad = (OPT.pad + 1) % 3; IN.setPref(OPT.pad); A.sfx("click"); saveOpt(); renderControls(); };
 
-// ---------- carregamento ----------
+// tela de controles: mostra os botoes do jeito do controle q ta conectado
+function renderControls() {
+  $("tPad").textContent = PADS[OPT.pad];
+  $("ctStatus").innerHTML = IN.connected ? `Controle conectado: <b>${IN.padType() === "ps" ? "PlayStation" : "Xbox"}</b>` : "Nenhum controle conectado. Conecte e aperte qualquer botão.";
+  let rows = "";
+  for (let n = 2; n <= 6; n++) rows += `<tr><td>${n} cordas</td><td>${IN.KEYS[n].map(k => IN.glyph("kb", k)).join("")}</td><td>${IN.PAD[n].map(b => IN.glyph("pad", b)).join("")}</td></tr>`;
+  $("ctTable").innerHTML = `<thead><tr><th></th><th>teclado</th><th>controle</th></tr></thead><tbody>${rows}
+    <tr><td>pausar</td><td>${IN.glyph("kb", "Escape")}</td><td>${IN.glyph("pad", 9)}</td></tr>
+    <tr><td>confirmar</td><td>${IN.glyph("kb", "Enter")}</td><td>${IN.glyph("pad", 0)}</td></tr>
+    <tr><td>voltar</td><td>${IN.glyph("kb", "Escape")}</td><td>${IN.glyph("pad", 1)}</td></tr></tbody>`;
+}
+function renderPadStatus() {
+  $("lpad").innerHTML = IN.connected ? `Controle conectado: ${IN.padType() === "ps" ? "PlayStation" : "Xbox"}. Bora.` : "Nenhum controle conectado. Conecte e aperte qualquer botão.";
+}
+
+// ---------- carregando ----------
 const MSGS = ["Afinando as memórias...", "Ensinando o bebê a respirar...", "Escrevendo a primeira nota...", "Separando as lembranças boas das difíceis...",
   "Guardando um lugar para quem vai chegar...", "Lembrando de ligar para a mãe...", "Contando os anos que ainda não vieram...", "Pendurando estrelas no céu da infância...",
   "Esticando as cordas do violão...", "Escondendo um filhote no portão..."];
-async function startLoading(cont) {
-  show("loading"); A.stopBacking(); clearTimeout(menuLoop);
+let loadingMode = "trilhas";
+async function startLoading(mode, cont) {
+  loadingMode = mode;
+  stopMenuMusic(); show("loading");
+  $("lwarn").hidden = mode !== "trilhas"; $("lpad").hidden = mode !== "trilhas";
+  renderPadStatus();
   const order = MSGS.slice().sort(() => Math.random() - 0.5);
   let m = 0; $("lmsg").textContent = order[0];
   const iv = setInterval(() => { m = (m + 1) % order.length; $("lmsg").textContent = order[m]; }, 1500);
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  // as tarefas sao de vdd: checa as mscs e pre-desenha os cenarios
   const tasks = [
     () => document.fonts ? document.fonts.ready : null,
     () => { A.init(); A.setVol(OPT.mus / 100, OPT.sfx / 100); },
     ...Object.keys(D.SONGS).map(k => () => parseSong(k)),
     ...["infancia", "adolescencia", "adulto", "meia", "velhice", "epilogo"].map(k => () => R.build(k, 160, 90, null))
   ];
-  const t0 = performance.now();
+  const t0 = performance.now(), minT = mode === "trilhas" ? 5200 : 3600;
   for (let k = 0; k < tasks.length; k++) {
     try { await tasks[k](); } catch (e) { console.error(e); }
-    await wait(Math.max(0, (k + 1) / tasks.length * 3600 - (performance.now() - t0)));
+    await wait(Math.max(0, (k + 1) / tasks.length * minT - (performance.now() - t0)));
     const p = Math.round((k + 1) / tasks.length * 100);
     $("lbar").style.width = p + "%"; $("lpct").textContent = p + "%";
   }
   await wait(500);
   clearInterval(iv); $("lbar").style.width = "0"; $("lpct").textContent = "0%";
   if (cont && G) startChapter(G.chapter);
-  else { show("nameScr"); setTimeout(() => $("nameIn").focus(), 300); }
+  else { show("nameScr"); setTimeout(() => { if (IN.device !== "pad") $("nameIn").focus(); }, 300); }
 }
 $("nameForm").addEventListener("submit", e => {
   e.preventDefault();
   const name = $("nameIn").value.trim().replace(/\s+/g, " ") || "Alguém";
-  A.sfx("choose"); G = newGame(name); startChapter(0);
+  A.sfx("choose"); G = newGame(name, loadingMode); startChapter(0);
 });
 
-// ---------- início ----------
+// ---------- comeca ----------
 rebuild(); requestAnimationFrame(frame);
-window.__compasso = {get G() { return G; }, get P() { return P; }, parseSong, startChapter, epilogue, newGame: n => (G = newGame(n)), finishSong: () => P && finishSong()};
+// atalho pra testar pelo console, n usa no jogo
+window.__compasso = {get G() { return G; }, get P() { return P; }, parseSong};
 }

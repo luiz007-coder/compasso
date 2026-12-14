@@ -13,6 +13,7 @@
 <body>
 <canvas id="scene"></canvas>
 <div id="fx"></div>
+<div id="laneUI" hidden></div>
 
 <section class="screen" id="splash" role="button" aria-label="Pular abertura">
   <div class="dev" id="sDev"></div>
@@ -25,7 +26,7 @@
   <div class="sub">uma vida em música</div>
   <div class="btns">
     <button class="px gold" id="bContinue" hidden>CONTINUAR</button>
-    <button class="px gold" data-go="play">JOGAR</button>
+    <button class="px gold" data-go="modeScr">JOGAR</button>
     <button class="px" data-go="options">OPÇÕES</button>
     <button class="px" data-go="about">SOBRE</button>
     <div class="row">
@@ -37,6 +38,24 @@
   <div class="ver" id="ver"></div>
 </section>
 
+<!-- escolha do modo de jogo -->
+<section class="screen off" id="modeScr">
+  <div class="panel modes">
+    <h2>COMO VOCÊ QUER VIVER?</h2>
+    <button class="px modecard" id="mTrilhas">
+      <span class="mt">TRILHAS <em>recomendado</em></span>
+      <span class="md">As notas correm pelas cordas da direita para a esquerda. Toque quando passarem na linha. Cada pessoa na sua vida traz uma corda nova.</span>
+      <span class="mn">Melhor com controle de Xbox ou PlayStation.</span>
+    </button>
+    <button class="px modecard" id="mToque">
+      <span class="mt">TOQUE <em>só PC</em></span>
+      <span class="md">As notas aparecem pela tela. Clique nelas quando o anel fechar.</span>
+      <span class="mn" id="mToqueNote">Feito para mouse.</span>
+    </button>
+    <button class="px" data-go="menu">VOLTAR</button>
+  </div>
+</section>
+
 <section class="screen off" id="options">
   <div class="panel">
     <h2>OPÇÕES</h2>
@@ -45,8 +64,22 @@
     <div class="opt"><span>RITMO</span><button class="toggle" id="tMode">NORMAL</button></div>
     <div class="opt"><span>TELA CHEIA</span><button class="toggle" id="tFull" aria-pressed="false">NÃO</button></div>
     <div class="opt"><span>PIXELS</span><button class="toggle" id="tScale">MÉDIO</button></div>
+    <div class="opt"><span>CONTROLES</span><button class="toggle" id="bControls">VER</button></div>
     <p class="note">No ritmo CALMO, as notas demoram mais para chegar e a margem de acerto é maior.</p>
     <button class="px" data-go="back">VOLTAR</button>
+  </div>
+</section>
+
+<!-- controles: teclado e controle -->
+<section class="screen off" id="controls">
+  <div class="panel">
+    <h2>CONTROLES</h2>
+    <div class="opt"><span>BOTÕES</span><button class="toggle" id="tPad">AUTOMÁTICO</button></div>
+    <p class="note" id="ctStatus"></p>
+    <div class="scroll"><table class="ctt" id="ctTable"></table></div>
+    <p class="note">No modo TOQUE: clique nas notas, ou aperte ESPAÇO. Segure nas notas longas.</p>
+    <p class="test" id="ctTest">aperte qualquer botão para testar</p>
+    <button class="px" data-go="options">VOLTAR</button>
   </div>
 </section>
 
@@ -54,7 +87,7 @@
   <div class="panel">
     <h2>SOBRE</h2>
     <p>Compasso é uma vida inteira contada em música. Cada nota é um momento: uma bola, um amigo, um amor, uma conta para pagar.</p>
-    <p>Toque nas notas quando o anel encostar nelas, ou aperte ESPAÇO. Notas longas precisam ser seguradas. Cada pessoa que entra na sua vida traz um instrumento para a música. Quem vai embora leva o seu.</p>
+    <p>Cada pessoa que entra na sua vida traz um instrumento para a música, e no modo Trilhas, uma corda nova. Quem vai embora leva o seu. A trilha de cada fase muda conforme as suas escolhas.</p>
     <p>Não existe game over. Só a vida que você viveu.</p>
     <p id="credits"></p>
     <button class="px" data-go="menu">VOLTAR</button>
@@ -64,6 +97,8 @@
 <section class="screen off" id="loading">
   <canvas id="bounce" width="12" height="12"></canvas>
   <div id="lmsg"></div>
+  <div class="warn" id="lwarn" hidden>É recomendado jogar com um controle de Xbox ou PlayStation.<br>No teclado também dá, mas é mais difícil.</div>
+  <div class="padst" id="lpad" hidden></div>
   <div class="bar"><i id="lbar"></i></div>
   <div id="lpct">0%</div>
 </section>
@@ -83,6 +118,7 @@
   <div class="age" id="cAge"></div>
   <div class="big" id="cName"></div>
   <div class="line" id="cLine"></div>
+  <div class="mood" id="cMood"></div>
   <div class="tip" id="cTip"></div>
   <div class="hint blink" id="cHint">clique para começar</div>
 </section>
@@ -150,6 +186,7 @@
 </section>
 
 <script src="js/config.js"></script>
+<script src="js/input.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/art.js"></script>
 <script src="js/data.js"></script>

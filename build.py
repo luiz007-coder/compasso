@@ -1,4 +1,4 @@
-# Gera um arquivo único (dist/compasso.html) com CSS e JS embutidos.
+# junta tudo num html so (dist/compasso.html). usa pra publicar ou mandar pra alguem
 import re, pathlib
 root = pathlib.Path(__file__).parent
 html = (root / "index.html").read_text()

@@ -1,9 +1,5 @@
-/* VOICE occasion: jogo calmo e emotivo
-   IDEA uma vida inteira numa colina, onde as notas sobem como estrelas
-   PICTURE cena pixelada em canvas de baixa resolução ocupando a tela toda
-   COLOUR céu muda por fase; tinta creme, âmbar e rosa na interface
-   TYPE Press Start 2P nos títulos, Pixelify Sans no resto (tem acentos)
-   LAYOUT cena em tela cheia; painéis pixelados por cima */
+/* visual do jogo. cores ficam no :root, se quiser mudar a paleta eh la.
+   fonte: Press Start 2P nos titulos e Pixelify Sans no resto pq ela tem acento */
 :root{color-scheme:dark;--ink:#f4ecd8;--dim:#9b93b8;--accent:#ffcf6b;--pink:#ff7aa8;--cyan:#7ad8ff;--panel:#1a1433;--edge:#3b2f6b;--deep:#07051a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:#0b0820;overflow:hidden}
@@ -102,3 +98,34 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .skip{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));font:inherit;font-size:14px;background:none;border:0;color:var(--dim);cursor:pointer}
 @media(max-width:700px){#menu{align-items:center;text-align:center}#menu .px{text-align:center}.sub{margin-bottom:24px}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.screen,.epitext p{transition:none}.blink{animation:none}}
+/* modo de jogo: os 2 cartoes grandes */
+.modes{max-width:620px}
+.modecard{width:calc(100% - 8px);margin-bottom:14px;display:flex;flex-direction:column;gap:6px}
+.modecard .mt{font-size:22px;color:var(--accent)}
+.modecard em{font-style:normal;font-size:14px;color:var(--pink);margin-left:8px}
+.modecard .md{font-size:16px;color:var(--ink);line-height:1.5}
+.modecard .mn{font-size:14px;color:var(--cyan)}
+.modecard[disabled]{opacity:.45;cursor:not-allowed}
+.modecard[disabled]:hover::before{content:none}
+/* foco qnd navega c controle ou setas */
+.px.gpf{background:#2a2150;color:var(--accent)}
+.px.gpf::before{content:"▶";position:absolute;left:-22px;color:var(--accent)}
+.toggle.gpf,input.gpf{outline:3px solid var(--accent);outline-offset:3px}
+/* botoes de controle e teclas desenhados */
+.key,.btn{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 6px;margin:0 3px;font-size:15px;font-weight:600;background:#0f0b26;color:var(--ink);box-shadow:0 -2px 0 0 var(--edge),0 2px 0 0 var(--edge),-2px 0 0 0 var(--edge),2px 0 0 0 var(--edge),0 4px 0 0 #07051a;vertical-align:middle;font-family:"Pixelify Sans",system-ui,sans-serif}
+.btn.face{border-radius:50%;width:28px;height:28px;padding:0;min-width:0;box-shadow:0 0 0 2px var(--edge),0 3px 0 1px #07051a}
+.btn.dp{color:var(--ink)}
+.ctt{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:12px}
+.ctt th{text-align:left;color:var(--dim);font-weight:400;padding:6px 4px}
+.ctt td{padding:7px 4px;border-top:1px solid var(--edge);white-space:nowrap}
+.scroll{overflow-x:auto}
+.test{font-size:16px;color:var(--accent);min-height:2em}
+/* loading */
+.warn{font-size:16px;color:var(--cyan);max-width:28em;line-height:1.6}
+.padst{font-size:14px;color:var(--dim)}
+.mood{font-size:15px;color:var(--pink)}
+/* nomes das cordas na esquerda */
+#laneUI{position:fixed;inset:0;pointer-events:none;z-index:6}
+.lane{position:absolute;left:max(8px,env(safe-area-inset-left));transform:translateY(-50%);display:flex;align-items:center;gap:6px;text-shadow:2px 2px 0 #07051a}
+.lane .nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){.lane .nm{display:none}}
