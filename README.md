@@ -1,26 +1,56 @@
-# Compasso
+<p align="center"><img src="assets/header_forms.png" alt="Compasso: a vida em música"></p>
 
-Um jogo musical em pixel art sobre uma vida inteira. Cada nota é um momento da vida. Cada pessoa é um instrumento.
+<p align="center"><b>v0.1 · Pudim Quântico</b></p>
 
-## Como jogar
+<p align="center">
+  <a href="https://luiz007-coder.github.io/compasso/">▶ Jogar</a> ·
+  <a href="https://forms.gle/sC3MEXKmgvJQc6Ai8">Relatar um bug</a>
+</p>
 
-- Toque nas notas quando o anel encostar nelas, ou aperte **Espaço** (também Z, X, J, K).
-- Notas com anel duplo são longas: segure até o círculo se completar.
-- **Esc** pausa.
+---
 
-## Configurar
+Compasso é um jogo de ritmo em pixel art sobre uma vida inteira, do primeiro ano até o último.
 
-Edite `js/config.js`:
+Cada nota que passa é uma coisinha da vida: uma bola no quintal, um livro, um abraço, uma conta pra pagar. Cada pessoa que chega vira um instrumento e começa a tocar junto com você. Quando alguém vai embora, aquele instrumento para.
 
-- `devName`: nome que aparece na abertura
-- `stripeUrl`: link de pagamento do Stripe (Payment Link)
-- `vakinhaUrl`: link da vakinha
+Você não vai acertar tudo. Ninguém acerta. E tá tudo bem.
 
-## Estrutura
+## Como funciona
 
-- `index.html` e `style.css`: telas e visual
-- `js/audio.js`: instrumentos e sequenciador (música gerada em tempo real)
-- `js/art.js`: pixel art (cenários, personagens, ícones)
-- `js/data.js`: músicas, fases, escolhas e epitáfios
-- `js/game.js`: motor do jogo
-- `build.py`: gera `dist/compasso.html`, um arquivo único com tudo dentro
+A vida é dividida em cinco fases, cada uma com a sua música e o seu cenário:
+
+**Infância → Adolescência → Vida adulta → Meia-idade → Velhice**
+
+- **Entre as fases** você faz escolhas. As perguntas são sorteadas, então cada vida é diferente da outra.
+- **O mundo reage ao seu jeito de tocar.** Errou muito na infância? As nuvens tapam o sol e começa a chover. Na vida adulta a cidade some na neblina e as luzes apagam. Na velhice começa a nevar.
+- **No final** o jogo escreve a sua história a partir de como você tocou e das escolhas que fez. Tem uma lápide, a partitura da sua vida, e um céu com mais ou menos estrelas dependendo de quanto você acertou.
+
+## Modos
+
+- **Cordas**: as notas correm em faixas na parte de baixo da tela, uma faixa por instrumento. Funciona no teclado e no controle.
+- **Constelação**: as notas aparecem no cenário e você só usa o ESPAÇO na hora em que o anel fecha.
+
+## Dificuldades
+
+| | |
+|---|---|
+| **Calmo** | devagar, só 2 faixas |
+| **Ritmado** | até 4 faixas, que vão entrando junto com as pessoas da sua vida |
+| **Intenso** | notas mais rápidas, até 6 faixas |
+| **Fortíssimo** | margem mínima, até 8 faixas |
+
+## Controles
+
+**Teclado**: D F J K (e mais teclas nas dificuldades maiores), ESPAÇO na Constelação, ESC pra pausar.
+
+**Controle (Xbox ou PlayStation)**: no Calmo e no Ritmado você só usa os gatilhos (LT, LB, RB, RT). Do Intenso pra frente entram os botões também.
+
+Dá pra ver e testar tudo em **Opções → Controles** dentro do jogo.
+
+## Sobre
+
+Fiz esse jogo pensando em como a vida passa rápido. Toda a arte é desenhada em código e toda a música é gerada pelo próprio jogo, na hora.
+
+Essa é a primeira versão. Se achar algum bug, me conta [aqui](https://forms.gle/sC3MEXKmgvJQc6Ai8).
+
+— Luiz Gabriel
