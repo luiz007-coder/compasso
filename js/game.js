@@ -204,7 +204,6 @@ function startChapter(i) {
   $("cAge").textContent = "CAPÍTULO " + ch.roman + " · " + ch.ages[0] + " A " + endAge + " ANOS";
   $("cName").textContent = ch.name;
   $("cLine").textContent = ch.line;
-  $("cMood").textContent = DIFFS[OPT.diff].name.toLowerCase();
   $("cTip").textContent = (G.mode === "cordas" ? "Aperte o botão da corda quando a nota passar na linha. Hoje são " + laneCount(L) + " cordas. "
     : "Aperte ESPAÇO quando o anel fechar na nota. ") + ch.tip;
   setCardHint();
