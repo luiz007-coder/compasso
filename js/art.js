@@ -77,6 +77,20 @@ window.ART = (() => {
   function icon(c, name, x, y, col, alpha = 1, gray = false) {
     c.globalAlpha = alpha; c.drawImage(iconCanvas(name, col, gray), Math.round(x), Math.round(y)); c.globalAlpha = 1;
   }
+  // icone centralizado num ponto (o centro do circulo). usa a caixa dos pixels de vdd, pq tem icone q n ocupa o 12x12 td
+  const boxCache = {};
+  function iconBox(name) {
+    if (boxCache[name]) return boxCache[name];
+    const rows = ICONS[name] || ICONS.nota; let x0 = 12, x1 = -1, y0 = 12, y1 = -1;
+    rows.forEach((r, y) => { for (let x = 0; x < 12; x++) if (r[x] && r[x] !== ".") { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } });
+    return (boxCache[name] = {cx: (x0 + x1 + 1) / 2, cy: (y0 + y1 + 1) / 2});
+  }
+  function iconC(c, name, X, Y, col, alpha = 1, gray = false, size = 12) {
+    const b = iconBox(name), k = size / 12;
+    c.globalAlpha = alpha;
+    c.drawImage(iconCanvas(name, col, gray), Math.round(X + 0.5 - b.cx * k), Math.round(Y + 0.5 - b.cy * k), size, size);
+    c.globalAlpha = 1;
+  }
   // vira imagem pra usar no html (hud, botoes do menu)
   const urlCache = {};
   function iconURL(name, col, scale = 3) {
@@ -235,9 +249,16 @@ window.ART = (() => {
     // estrelas. no final elas sao as notas q vc acertou
     if (who && who.life) {
       const life = who.life, hits = life.filter(l => l[2]).length, CATS = (window.DATA || {}).CATS || {};
-      life.forEach((l, i) => { if (!l[2]) return;
-        const x = (i * 0.618034 * W + (l[3] || 60) * 3.7) % W, y = H * (0.04 + 0.5 * (1 - clamp(((l[3] || 70) - 60) / 32))) + (rnd() - 0.5) * 18;
-        sc.stars.push({x: x | 0, y: clamp(y, 2, H * 0.6) | 0, p: rnd() * 6.28, s: rnd(), col: (CATS[l[1]] || {}).col}); });
+      // cada estrela colorida eh um punhado de notas acertadas. max 40 e cada uma longe da outra, senao vira farofa
+      const hitL = life.filter(l => l[2]), want = Math.min(40, Math.ceil(hitL.length / 6));
+      for (let i = 0; i < want; i++) {
+        const l = hitL[Math.floor(i * hitL.length / want)];
+        for (let tries = 0; tries < 30; tries++) {
+          const x = 4 + rnd() * (W - 8), y = 4 + rnd() * H * 0.5;
+          if (sc.stars.some(o => o.col && Math.hypot(o.x - x, o.y - y) < 14)) continue;
+          sc.stars.push({x: x | 0, y: y | 0, p: rnd() * 6.28, s: rnd(), col: (CATS[l[1]] || {}).col}); break;
+        }
+      }
       sc.lifeRatio = life.length ? hits / life.length : 0;
     }
     if (S.stars || S.moon) {
@@ -292,13 +313,15 @@ window.ART = (() => {
       }
       x = -(rnd() * 8 | 0);
       const blds = [];
-      while (x < LW) { const bw = 12 + (rnd() * 12 | 0), d = 3 + (rnd() * 3 | 0); blds.push({x, bw, d, bh: Math.round(16 + rnd() * H * 0.27)}); x += bw + d + (rnd() * 4 | 0) - 1; }
+      // colados um no outro: antes sobrava fresta e o predio de tras aparecia como risco claro
+      while (x < LW) { const bw = 12 + (rnd() * 12 | 0), d = 3 + (rnd() * 3 | 0); blds.push({x, bw, d, bh: Math.round(16 + rnd() * H * 0.27)}); x += bw + d; }
       for (const b of blds) {
-        const col = S.city.near, by = base - b.bh, lit = shade(col, 1.45), side = shade(col, 0.7), top = shade(col, 1.25);
-        for (let i = 1; i <= b.d; i++) { cm.fillStyle = side; cm.fillRect(b.x + b.bw - 1 + i, by - i, 1, base - by + i); }
+        const col = S.city.near, by = base - b.bh, lit = shade(col, 1.15), side = shade(col, 0.7), top = shade(col, 1.25);
+        for (let i = 1; i <= b.d; i++) { cm.fillStyle = side; cm.fillRect(b.x + b.bw - 1 + i, by - i, 1, H - by + i); }  // desce ate o fim da tela, senao abre fresta embaixo
         for (let i = 1; i <= b.d; i++) { cm.fillStyle = top; cm.fillRect(b.x + i, by - i, b.bw - 1, 1); }
         cm.fillStyle = col; cm.fillRect(b.x, by, b.bw, H - by);
-        cm.fillStyle = lit; cm.fillRect(b.x, by, 1, base - by);
+        // quina iluminada so no alto, sumindo pra baixo (antes era um risco ate o chao)
+        cm.fillStyle = lit; for (let y = by; y < base; y++) if (BAYER[(y % 4) * 4 + (b.x % 4)] > (y - by) / (base - by) * 22) cm.fillRect(b.x, y, 1, 1);
         cm.fillStyle = shade(col, 1.15); cm.fillRect(b.x, by, b.bw, 1);
         const r = rnd();
         if (r < 0.22) { cm.fillStyle = side; cm.fillRect(b.x + (b.bw >> 1), by - b.d - 6, 1, 6); sc.wins.push({x: b.x + (b.bw >> 1), y: by - b.d - 7, beacon: 1}); }
@@ -786,5 +809,5 @@ window.ART = (() => {
     return cv;
   }
 
-  return {ICONS, PEOPLE, SCENES, sprite, icon, iconURL, ring, arc, disc, build, animate, resetParts, event, grow, tomb, setPointer, setCamera, BAYER};
+  return {ICONS, PEOPLE, SCENES, sprite, icon, iconC, iconURL, ring, arc, disc, build, animate, resetParts, event, grow, tomb, setPointer, setCamera, BAYER};
 })();

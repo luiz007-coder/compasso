@@ -140,8 +140,15 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 #epi{background:transparent;align-items:center;overflow:auto;touch-action:pan-y}
 .epiwrap{max-width:640px;width:100%;margin:auto;text-align:center;padding:24px 0}
 .epitop{font-size:clamp(16px,3vw,24px);margin-bottom:24px;color:var(--ink)}
-.epitext p{font-size:clamp(17px,2.2vw,20px);line-height:1.7;margin:0 0 16px;opacity:0;transition:opacity 1.4s;text-shadow:2px 2px 0 #07051a}
-.epitext p.show{opacity:1}
+/* texto final num papel velho, com borda de pixel e as linhas de caderno */
+.epitext{position:relative;text-align:left;background:#efe3c2;color:#3a2c3e;padding:22px 26px 10px;margin:0 8px 24px;
+  background-image:repeating-linear-gradient(transparent 0 29px,rgba(122,96,120,.18) 29px 31px);background-position:0 12px;
+  box-shadow:0 -4px 0 0 #c9b48a,0 4px 0 0 #a38c66,-4px 0 0 0 #c9b48a,4px 0 0 0 #a38c66,0 10px 0 0 rgba(7,5,26,.55);transform:rotate(-.6deg)}
+.epitext::before{content:"";position:absolute;left:50%;top:-10px;width:56px;height:14px;transform:translateX(-50%) rotate(2deg);background:rgba(255,207,107,.55)}
+.epitext p{font-size:clamp(16px,2vw,19px);line-height:1.55;margin:0 0 14px;display:none}
+.epitext p.show{display:block;animation:ink 1.4s ease-out}
+@keyframes ink{from{opacity:0}to{opacity:1}}
+.epitext:not(:has(p.show)){visibility:hidden}
 .epiend{margin-top:20px}
 .stone{position:relative;width:min(480px,100%);aspect-ratio:120/84;margin:0 auto 22px}
 #tomb{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}

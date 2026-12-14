@@ -140,7 +140,7 @@ function pickCat(weights) {
   return ent[0][0];
 }
 function makeNotes(i, song, nLanes, lanes) {
-  const ch = D.CHAPTERS[i], f = G.flags, spb = 60 / song.bpm, minGap = lanes ? DIFFS[OPT.diff].gap : 0.12;
+  const ch = D.CHAPTERS[i], f = G.flags, spb = 60 / song.bpm, minGap = lanes ? DIFFS[OPT.diff].gap : Math.max(0.3, DIFFS[OPT.diff].gap * 1.2);
   const ok = c => !((c === "pet" && !f.pet) || (c === "amizade" && !f.friend && i > 1) || (c === "amor" && !f.partner && i !== 1) || (c === "filho" && !f.child));
   const weights = {}; for (const [c, w] of Object.entries(ch.weights)) if (ok(c)) weights[c] = w;
   const rel = {}; ["familia", "amor", "amizade", "filho", "pet", "memoria"].forEach(c => { if (weights[c]) rel[c] = weights[c]; });
@@ -153,13 +153,13 @@ function makeNotes(i, song, nLanes, lanes) {
     if (t < freeAt - 0.01 || t - lastT < minGap) continue;
     const hold = n.dur >= ch.holdMin, end = t + n.dur * spb * (hold ? 0.8 : 1);
     freeAt = hold ? end + 0.05 : t + 0.01; lastT = t;
-    for (let tries = 0; tries < 12; tries++) {
+    for (let tries = 0; tries < 20; tries++) {
       const gap = out.length ? t - out[out.length - 1].t : 1;
-      const dist = Math.max(0.12, Math.min(0.26, gap * 0.28));
+      const dist = Math.max(0.17, Math.min(0.3, gap * 0.32));
       ang += (Math.random() - 0.5) * (tries ? 3 : 1.4);
       const nx = clamp(x + Math.cos(ang) * dist * 0.75, 0.1, 0.9), ny = clamp(y + Math.sin(ang) * dist, 0.18, 0.62);
-      const clash = out.slice(-6).some(o => Math.hypot((o.x - nx) * 1.6, o.y - ny) < 0.14);
-      if (!clash || tries === 11) { x = nx; y = ny; break; }
+      const clash = out.slice(-8).some(o => Math.hypot((o.x - nx) * 1.6, o.y - ny) < 0.22);
+      if (!clash || tries === 19) { x = nx; y = ny; break; }
     }
     const lane = Math.min(nLanes - 1, Math.floor(pitches.indexOf(n.midi) / pitches.length * nLanes));
     const cat = hold && Object.keys(rel).length ? pickCat(rel) : pickCat(weights);
@@ -294,7 +294,7 @@ function playNote(midi, dur, vel) {
   return f(midi, A.now(), dur, vel) || null;
 }
 function hitNote(n, dt, src) {
-  const res = dt <= P.win[0] ? "perfect" : dt <= P.win[1] ? "good" : "ok";
+  const res = dt <= P.win[0] + 0.015 ? "perfect" : dt <= P.win[1] + 0.02 ? "good" : "ok";
   const vel = res === "perfect" ? 1 : res === "good" ? 0.85 : 0.7;
   if (n.hold) { n.st = 1; n.res0 = res; n.by = src; n.v = playNote(n.midi, n.end - n.t + 0.6, vel); }
   else { n.st = 2; playNote(n.midi, Math.min(n.dur, 1.6), vel); judge(n, res, songTime()); }
@@ -302,25 +302,28 @@ function hitNote(n, dt, src) {
 // constelacao: espaco (ou clique/A) acerta a proxima nota, onde ela estiver
 function hitNext(src) {
   if (!P || P.paused || P.done || P.lanes) return;
-  const t = songTime(), wOk = P.win[2];
+  const n = closestNote(-1);
+  if (n) hitNote(n, Math.abs(songTime() - n.t), src);
+}
+// acha a nota mais perto do agora dentro da janela. lane -1 = qlqr uma.
+// antes pegava a primeira da fila, ai uma nota q ja tava passando roubava o aperto da proxima e parecia q o botao n funcionava
+function closestNote(lane) {
+  const t = songTime(), wOk = P.win[2] + 0.03;   // 30ms de folga pq o audio e a tela tem um atrasinho
+  let best = null, bd = 9;
   for (const n of P.notes) {
-    if (n.st !== 0) continue;
-    if (n.t - t > wOk) return;
+    if (n.st !== 0 || (lane >= 0 && n.lane !== lane)) continue;
+    if (n.t - t > wOk) break;
     const dt = Math.abs(t - n.t);
-    if (dt <= wOk) return hitNote(n, dt, src);
+    if (dt <= wOk && dt < bd) { best = n; bd = dt; }
   }
+  return best;
 }
 // cordas: apertou a corda k
 function laneDown(k, src) {
   if (!P || P.paused || P.done || !P.lanes || k < 0 || k >= P.n) return;
   P.press[k] = 1;
-  const t = songTime(), wOk = P.win[2];
-  for (const n of P.notes) {
-    if (n.st !== 0 || n.lane !== k) continue;
-    if (n.t - t > wOk) return;
-    const dt = Math.abs(t - n.t);
-    if (dt <= wOk) return hitNote(n, dt, src);
-  }
+  const n = closestNote(k);
+  if (n) hitNote(n, Math.abs(songTime() - n.t), src);
 }
 function release(src) {
   if (!P) return;
@@ -334,7 +337,7 @@ function updateSong() {
   if (!P || P.paused || P.done) return;
   const t = songTime(), wOk = P.win[2];
   for (const n of P.notes) {
-    if (n.st === 0 && t > n.t + wOk) { n.st = 2; judge(n, "miss", t); }
+    if (n.st === 0 && t > n.t + wOk + 0.03) { n.st = 2; judge(n, "miss", t); }
     else if (n.st === 1 && t >= n.end) { n.st = 2; n.v && n.v.release && n.v.release(A.now() + 0.3); judge(n, n.res0, t); }
   }
   const ch = P.ch, endAge = P.i === 4 ? G.deathAge : ch.ages[1], prog = clamp(t / P.endT);
@@ -368,7 +371,7 @@ function drawLanes() {
     if (n.st === 2) {
       const a = 1 - (t - n.tj) / 0.35;
       if (a <= 0) continue;
-      if (n.res === "miss") R.icon(c, cat.icon, Math.max(g.hitX - 6, X - 6), ly - 6 + Math.round((1 - a) * 4), cat.col, a * 0.8, true);
+      if (n.res === "miss") R.iconC(c, cat.icon, Math.max(g.hitX, X), ly + Math.round((1 - a) * 4), cat.col, a * 0.8, true);
       else R.ring(c, g.hitX, ly, 8 + Math.round((1 - a) * 6), col, a);
       continue;
     }
@@ -379,7 +382,7 @@ function drawLanes() {
       c.globalAlpha = 1;
     }
     R.disc(c, X, ly, 8, "#0c0920", 0.85);
-    R.icon(c, cat.icon, X - 6, ly - 6 - (n.st === 1 && Math.sin(t * 20) > 0 ? 1 : 0), cat.col, n.st === 1 ? 1 : fade);
+    R.iconC(c, cat.icon, X, ly - (n.st === 1 && Math.sin(t * 20) > 0 ? 1 : 0), cat.col, n.st === 1 ? 1 : fade);
   }
   drawSparks(c, P.sparks);
 }
@@ -394,7 +397,7 @@ function drawStars() {
     const X = Math.round(n.x * W), Y = Math.round(n.y * H), cat = D.CATS[n.cat];
     if (fading) {
       const a = 1 - (t - n.tj) / 0.35;
-      if (n.res === "miss") R.icon(cx, cat.icon, X - 6, Y - 6 + Math.round((1 - a) * 6), cat.col, a * 0.8, true);
+      if (n.res === "miss") R.iconC(cx, cat.icon, X, Y + Math.round((1 - a) * 6), cat.col, a * 0.8, true);
       else R.ring(cx, X, Y, 9 + Math.round((1 - a) * 7), cat.col, a);
       continue;
     }
@@ -405,19 +408,27 @@ function drawStars() {
     if (n.hold) R.ring(cx, X, Y, 10, cat.col, alpha * 0.9);
     if (n.st === 1) {
       R.arc(cx, X, Y, 12, Math.min(1, (t - n.t) / (n.end - n.t)), cat.col);
-      R.icon(cx, cat.icon, X - 6, Y - 6 - (Math.sin(t * 20) > 0 ? 1 : 0), cat.col, 1);
+      R.iconC(cx, cat.icon, X, Y - (Math.sin(t * 20) > 0 ? 1 : 0), cat.col, 1);
     } else {
       R.ring(cx, X, Y, 9 + Math.round(pre / P.approach * 18), cat.col, alpha * (fade < 1 ? 0.6 : 1), pre < 0.12 ? 2 : 1);
-      R.icon(cx, cat.icon, X - 6, Y - 6, cat.col, alpha);
+      R.iconC(cx, cat.icon, X, Y, cat.col, alpha);
     }
   }
-  // fiozinho ligando a proxima nota com a q vem dps, tipo constelacao msm
+  // guia: tracejado andando da nota atual ate a proxima + um alvo piscando onde ela vai aparecer
   if (next) {
     const j = P.notes.indexOf(next), nx = P.notes[j + 1];
-    if (nx && nx.t - t < P.approach * 1.4) {
-      const x0 = next.x * W, y0 = next.y * H, x1 = nx.x * W, y1 = nx.y * H, len = Math.hypot(x1 - x0, y1 - y0);
-      cx.fillStyle = "#f4ecd8"; cx.globalAlpha = 0.25;
-      for (let s = 12; s < len - 12; s += 3) cx.fillRect(Math.round(x0 + (x1 - x0) * s / len), Math.round(y0 + (y1 - y0) * s / len), 1, 1);
+    if (nx && nx.t - t < P.approach * 2.2) {
+      const x0 = next.x * W, y0 = next.y * H, x1 = Math.round(nx.x * W), y1 = Math.round(nx.y * H), len = Math.hypot(x1 - x0, y1 - y0);
+      const col = D.CATS[nx.cat].col, near = clamp(1 - (nx.t - t - P.approach) / (P.approach * 1.2));
+      const off = (t * 12) % 4;
+      cx.fillStyle = col; cx.globalAlpha = 0.35 + 0.4 * near;
+      for (let s = 11 + off; s < len - 11; s += 4) { const px = Math.round(x0 + (x1 - x0) * s / len), py = Math.round(y0 + (y1 - y0) * s / len); cx.fillRect(px, py, 2, 1); cx.fillRect(px, py + 1, 1, 1); }
+      // alvo onde a proxima vai cair, antes dela aparecer
+      if (t < nx.t - P.approach) {
+        const pulse = Math.sin(t * 8) > 0 ? 1 : 0;
+        cx.globalAlpha = 0.5 + 0.3 * near;
+        for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { cx.fillRect(x1 + dx * (6 + pulse), y1 + dy * (6 + pulse), dx * -2 || 2, 1); cx.fillRect(x1 + dx * (6 + pulse), y1 + dy * (6 + pulse), 1, dy * -2 || 2); }
+      }
       cx.globalAlpha = 1;
     }
   }
@@ -646,15 +657,15 @@ function drawSheet() {
 const floaters = [];
 function drawFloaters(dt) {
   if (!epiFloat) return;
-  if (Math.random() < dt * 2.2 && G && G.life.length) {
+  if (Math.random() < dt * 1.2 && G && G.life.length) {
     const [, cat, hit] = G.life[Math.random() * G.life.length | 0];
     if (hit) floaters.push({x: Math.random() * W, y: H + 6, cat, l: 0, ph: Math.random() * 6});
   }
   for (let k = floaters.length - 1; k >= 0; k--) {
     const f = floaters[k]; f.l += dt; f.y -= 9 * dt; f.x += Math.sin(f.l + f.ph) * 0.1;
-    const a = Math.min(1, f.l) * clamp((f.y - H * 0.1) / (H * 0.3));
+    const a = Math.min(1, f.l) * clamp((f.y - H * 0.1) / (H * 0.3)) * 0.45;
     if (f.y < H * 0.45) { cx.globalAlpha = a; cx.fillStyle = D.CATS[f.cat].col; cx.fillRect(f.x | 0, f.y | 0, 1, 1); cx.globalAlpha = 1; }
-    else R.icon(cx, D.CATS[f.cat].icon, f.x | 0, f.y | 0, D.CATS[f.cat].col, a * 0.85);
+    else R.iconC(cx, D.CATS[f.cat].icon, f.x | 0, f.y | 0, D.CATS[f.cat].col, a, false, 6);
     if (f.y < -4) floaters.splice(k, 1);
   }
 }
