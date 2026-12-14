@@ -22,17 +22,22 @@ canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated
 #splash .show{opacity:1}
 #menu{justify-content:center}
 /* titulo: pauta de 5 linhas atras e cada letra pulando no seu tempo, tipo nota */
-.title{position:relative;display:inline-block;align-self:flex-start;padding:18px 10px 0;margin-bottom:26px}
-.staff{position:absolute;left:-12px;right:-12px;top:14px;height:calc(clamp(26px,6.4vw,62px) + 10px);display:flex;flex-direction:column;justify-content:space-between;opacity:.35;pointer-events:none}
-.staff i{display:block;height:2px;background:linear-gradient(90deg,transparent,var(--cyan) 12%,var(--pink) 88%,transparent)}
-.logo{font-family:"Press Start 2P",monospace;font-weight:400;font-size:clamp(26px,6.4vw,62px);line-height:1.1;margin:0;display:flex;position:relative}
-.logo span{display:inline-block;color:var(--ink);text-shadow:3px 3px 0 var(--pink),6px 6px 0 #2a1f55,9px 9px 0 #120c2b;animation:hop 3.2s steps(8) infinite;animation-delay:calc(var(--i) * .16s)}
-.logo span:nth-child(odd){color:#fff6dc}
-.logo span:nth-child(3n){text-shadow:3px 3px 0 var(--cyan),6px 6px 0 #2a1f55,9px 9px 0 #120c2b}
+/* titulo cortado (a fonte eh grade de 8, letra tem 7 linhas de pixel. corta certinho na linha --k): metade de cima puxa pra esquerda, metade de baixo pra direita, e no buraco fica o subtitulo */
+.title{--F:clamp(38px,7.4vw,80px);--k:.5;position:relative;display:inline-flex;flex-direction:column;align-self:flex-start;padding:10px 10px 0;margin-bottom:26px}
+.logo{font-family:"Press Start 2P",monospace;font-weight:400;font-size:var(--F);line-height:1;margin:0;display:flex;height:calc(var(--F) * var(--k));overflow:hidden;white-space:nowrap}
+.logo span{display:block;color:#fff6dc;text-shadow:4px 4px 0 #2a1f55}
+.logo span:nth-child(even){color:var(--ink)}
+.logo.top{transform:translateX(-3px);animation:slice 6s steps(1) infinite}
+.logo.top span{text-shadow:-3px 0 0 var(--cyan),4px 4px 0 #2a1f55}
+.logo.bot{height:calc(var(--F) * (.875 - var(--k)) + 4px);transform:translateX(3px);animation:slice 6s steps(1) infinite reverse}
+.logo.bot span{margin-top:calc(var(--F) * var(--k) * -1);text-shadow:3px 0 0 var(--pink),4px 4px 0 #2a1f55}
+@keyframes slice{0%,88%,100%{translate:0}90%{translate:-6px}93%{translate:4px}96%{translate:-2px}}
+.cut{display:flex;align-items:center;gap:12px;height:max(22px,calc(var(--F) * .34));margin:0 -14px}
+.cut i{flex:1;height:2px;background:var(--pink);box-shadow:0 3px 0 var(--cyan)}
+.cut i:first-child{background:linear-gradient(90deg,transparent,var(--pink) 30%);box-shadow:none;border-bottom:0}
+.cut i:last-child{background:linear-gradient(90deg,var(--cyan) 70%,transparent);box-shadow:none}
+.sub{color:var(--accent);font-size:max(13px,calc(var(--F) * .26));letter-spacing:2px;white-space:nowrap;text-shadow:2px 2px 0 #07051a}
 @keyframes hop{0%,30%,100%{transform:translateY(0)}12%{transform:translateY(-10px)}20%{transform:translateY(2px)}}
-.sub{color:var(--accent);font-size:clamp(16px,2.2vw,22px);margin:18px 0 0;letter-spacing:2px;text-shadow:2px 2px 0 #07051a}
-.sub b{color:var(--pink);font-weight:400;display:inline-block;animation:hop 1.6s steps(6) infinite}
-.sub b:last-child{color:var(--cyan);animation-delay:.8s}
 .btns{display:flex;flex-direction:column;gap:12px;width:min(320px,100%)}
 .btns.mid{margin:8px auto 0}
 .btns.wide{width:100%}
@@ -153,7 +158,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:13px;color:var(--dim);margin-bottom:20px}
 .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
 .skip{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));font:inherit;font-size:14px;background:none;border:0;color:var(--dim);cursor:pointer}
-@media(max-width:700px){#menu{align-items:center;text-align:center}.title{align-self:center}#menu .px{text-align:center}.sub{margin-bottom:24px}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){#menu{align-items:center;text-align:center}.title{align-self:center}#menu .px{text-align:center}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.screen,.epitext p{transition:none}.blink{animation:none}}
 /* modo de jogo: os 2 cartoes grandes */
 .modes{max-width:620px}
