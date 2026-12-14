@@ -5,7 +5,7 @@ const C = window.CONFIG, D = window.DATA, A = window.AUD, R = window.ART, IN = w
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 // ---------- opcoes q ficam salvas no navegador ----------
-const OPT = {mus: 70, sfx: 80, scale: 1, diff: 1, pad: 0, wx: 1, txt: 1, rum: 1, cam: 1};
+const OPT = {mus: 70, sfx: 80, scale: 1, diff: 1, pad: 0, wx: 1, txt: 1, rum: 1, cam: 1, guide: 1, nsize: 1};
 try { Object.assign(OPT, JSON.parse(localStorage.getItem("compasso_opts") || "{}")); } catch (e) {}
 if (OPT.diff == null || OPT.diff > 3) OPT.diff = 1;
 IN.setHard(OPT.diff >= 2);
@@ -65,7 +65,7 @@ function rebuild() {
   const scD = Math.max(2, Math.round(Math.min(innerWidth, h * 1.6) * dpr / (base * 80))), sc = scD / dpr;
   W = Math.ceil(innerWidth / sc); H = Math.ceil(h / sc);
   cv.width = W; cv.height = H; cv.style.width = W * sc + "px"; cv.style.height = H * sc + "px"; cx.imageSmoothingEnabled = false;
-  const nD = Math.max(2, Math.round(scD * 0.42)), ns = nD / dpr;
+  const nk = OPT.nsize ?? 1, nD = Math.max(nk + 1, Math.round(scD * [0.35, 0.5, 0.75][nk])), ns = nD / dpr;  // tamanho das notas (opcoes)
   NW = Math.ceil(innerWidth / ns); NH = Math.ceil(h / ns);
   ncv.width = NW; ncv.height = NH; ncv.style.width = NW * ns + "px"; ncv.style.height = NH * ns + "px"; ox.imageSmoothingEnabled = false;
   const old = scene;
@@ -422,23 +422,35 @@ function drawStars() {
       R.iconC(ox, cat.icon, X, Y, cat.col, alpha);
     }
   }
-  // guia: tracejado andando da nota atual ate a proxima + um alvo piscando onde ela vai aparecer
-  if (next) {
-    const j = P.notes.indexOf(next), nx = P.notes[j + 1];
-    if (nx && nx.t - t < P.approach * 2.2) {
-      const x0 = next.x * NW, y0 = next.y * NH, x1 = Math.round(nx.x * NW), y1 = Math.round(nx.y * NH), len = Math.hypot(x1 - x0, y1 - y0);
-      const col = D.CATS[nx.cat].col, near = clamp(1 - (nx.t - t - P.approach) / (P.approach * 1.2));
-      const off = (t * 12) % 4;
-      ox.fillStyle = col; ox.globalAlpha = 0.35 + 0.4 * near;
-      for (let s = 11 + off; s < len - 11; s += 4) { const px = Math.round(x0 + (x1 - x0) * s / len), py = Math.round(y0 + (y1 - y0) * s / len); ox.fillRect(px, py, 2, 1); ox.fillRect(px, py + 1, 1, 1); }
-      // alvo onde a proxima vai cair, antes dela aparecer
-      if (t < nx.t - P.approach) {
-        const pulse = Math.sin(t * 8) > 0 ? 1 : 0;
-        ox.globalAlpha = 0.5 + 0.3 * near;
-        for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ox.fillRect(x1 + dx * (6 + pulse), y1 + dy * (6 + pulse), dx * -2 || 2, 1); ox.fillRect(x1 + dx * (6 + pulse), y1 + dy * (6 + pulse), 1, dy * -2 || 2); }
-      }
-      ox.globalAlpha = 1;
+  // guia: sai de onde vc ta (a nota segurando ou a ultima q passou) e aponta pra proxima, e da proxima pra seguinte.
+  // antes so aparecia qnd a proxima ja tava na tela, ai sumia justo qnd tinha um buraco grande entre as notas
+  if (OPT.guide) {
+    const up = [];
+    let anchor = null;
+    for (const n of P.notes) {
+      if (n.st === 1) anchor = n;
+      else if (n.st === 2 && !(anchor && anchor.st === 1)) anchor = n;
+      if (n.st === 0) { up.push(n); if (up.length === 2) break; }
     }
+    const pts = (anchor ? [anchor] : []).concat(up);
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const A0 = pts[k], A1 = pts[k + 1], lead = A1.t - t;
+      if (lead > P.approach * 2.5) break;
+      const x0 = Math.round(A0.x * NW), y0 = Math.round(A0.y * NH), x1 = Math.round(A1.x * NW), y1 = Math.round(A1.y * NH), len = Math.hypot(x1 - x0, y1 - y0);
+      const col = D.CATS[A1.cat].col, near = clamp(1 - (lead - P.approach) / (P.approach * 1.5)), main = k === 0 || !anchor;
+      ox.fillStyle = col; ox.globalAlpha = (main ? 0.45 : 0.22) + (main ? 0.45 : 0.15) * near;
+      const off = (t * 14) % 5;
+      for (let s = 11 + off; s < len - 11; s += 5) { const px = Math.round(x0 + (x1 - x0) * s / len), py = Math.round(y0 + (y1 - y0) * s / len); ox.fillRect(px, py, 2, 2); }
+      // alvo onde ela vai aparecer (so enqnt ainda n apareceu)
+      if (t < A1.t - P.approach) {
+        const g = 7 + (Math.sin(t * 8) > 0 ? 1 : 0);
+        for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          ox.fillRect(x1 + dx * g - (dx > 0 ? 2 : 0), y1 + dy * g, 3, 1);
+          ox.fillRect(x1 + dx * g, y1 + dy * g - (dy > 0 ? 2 : 0), 1, 3);
+        }
+      }
+    }
+    ox.globalAlpha = 1;
   }
   drawSparks(ox, P.sparks);
 }
@@ -810,6 +822,15 @@ $("bSkip").addEventListener("click", epiEnd);
 $("bAgain").addEventListener("click", () => { A.sfx("click"); A.stopBacking(); epiFloat = false; floaters.length = 0; P = null; goMenu(); renderDiff(); show("modeScr"); });
 $("bMenu2").addEventListener("click", () => { A.stopBacking(); epiFloat = false; floaters.length = 0; P = null; goMenu(); });
 
+// spotlight dos botoes: passa a posicao do mouse pro css. arredonda de 4 em 4 pra luz andar em degrau, tipo pixel
+addEventListener("pointermove", e => {
+  const b = e.target.closest && e.target.closest(".px, .ibtn");
+  if (!b) return;
+  const r = b.getBoundingClientRect();
+  b.style.setProperty("--mx", (Math.round((e.clientX - r.left) / 4) * 4) + "px");
+  b.style.setProperty("--my", (Math.round((e.clientY - r.top) / 4) * 4) + "px");
+});
+
 // ---------- abertura e menu ----------
 const VER = "v" + C.version + " · " + C.versionName;
 $("sDev").textContent = C.devName + " apresenta";
@@ -909,7 +930,10 @@ function toggle(id, key, after) {
   paint();
   el.onclick = () => { OPT[key] = OPT[key] ? 0 : 1; A.sfx("click"); saveOpt(); paint(); after && after(); };
 }
-toggle("tWx", "wx"); toggle("tTxt", "txt"); toggle("tRum", "rum"); toggle("tCam", "cam", () => R.setCamera(OPT.cam));
+toggle("tWx", "wx"); toggle("tTxt", "txt"); toggle("tGuide", "guide");
+const NSIZES = ["PEQUENO", "MÉDIO", "GRANDE"];
+$("tNote").textContent = NSIZES[OPT.nsize ?? 1];
+$("tNote").onclick = () => { OPT.nsize = ((OPT.nsize ?? 1) + 1) % 3; $("tNote").textContent = NSIZES[OPT.nsize]; A.sfx("click"); saveOpt(); layout(true); }; toggle("tRum", "rum"); toggle("tCam", "cam", () => R.setCamera(OPT.cam));
 $("vMus").value = OPT.mus; $("vSfx").value = OPT.sfx; $("tScale").textContent = SCALES[OPT.scale]; renderDiff();
 $("vMus").oninput = e => { OPT.mus = +e.target.value; A.setVol(OPT.mus / 100, OPT.sfx / 100); saveOpt(); };
 $("vSfx").oninput = e => { OPT.sfx = +e.target.value; A.setVol(OPT.mus / 100, OPT.sfx / 100); A.sfx("hover"); saveOpt(); };
