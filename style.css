@@ -27,7 +27,7 @@ canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated
 #logo{width:clamp(290px,46vw,620px);image-rendering:pixelated;display:block}
 .sub{color:var(--accent);font-size:clamp(15px,2vw,21px);letter-spacing:1px;margin:6px 4px 0 0;align-self:flex-end;font-style:italic;text-shadow:2px 2px 0 #07051a}
 .sub{display:flex;align-items:center;gap:8px}
-.sub img{width:24px;height:24px;image-rendering:pixelated}
+.sub img{width:24px;height:24px;image-rendering:pixelated;transform:skewX(-12deg)}
 @keyframes hop{0%,30%,100%{transform:translateY(0)}12%{transform:translateY(-10px)}20%{transform:translateY(2px)}}
 .btns{display:flex;flex-direction:column;gap:12px;width:min(320px,100%)}
 .btns.mid{margin:8px auto 0}
