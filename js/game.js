@@ -831,6 +831,7 @@ function drawLogo(t) {
 }
 
 $("sn1").src = R.iconURL("nota", "#ffcf6b", 2);  // notinha pixelada do lado do subtitulo
+$("iOpt").src = R.iconURL("engrenagem", null, 4); $("iAbout").src = R.iconURL("ajuda", null, 4);
 $("iSupport").src = R.iconURL("cifrao", null, 4); $("iBug").src = R.iconURL("inseto", null, 4);
 const splashT = [setTimeout(() => $("sDev").classList.add("show"), 400), setTimeout(() => $("sQuote").classList.add("show"), 2200), setTimeout(() => $("sHint").classList.add("show"), 4600)];
 let splashDone = false;

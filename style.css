@@ -50,10 +50,13 @@ canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated
 .ver{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font-size:13px;color:var(--dim)}
 /* botoes de icone do menu ($ e bug) com balaozinho no hover */
 .irow{display:flex;gap:16px;margin:6px 4px 0}
-.ibtn{position:relative;width:56px;height:56px;display:grid;place-items:center;background:var(--panel);box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),0 8px 0 0 #07051a;outline:0}
+.ibtn{position:relative;border:0;padding:0;cursor:pointer;font:inherit;width:56px;height:56px;display:grid;place-items:center;background:var(--panel);box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),0 8px 0 0 #07051a;outline:0}
 .ibtn img{width:36px;height:36px;image-rendering:pixelated}
 .ibtn:hover,.ibtn:focus-visible,.ibtn.gpf{background:#2c2058;box-shadow:0 -4px 0 0 var(--accent),0 4px 0 0 var(--accent),-4px 0 0 0 var(--accent),4px 0 0 0 var(--accent),0 8px 0 0 #07051a,0 0 20px 2px rgba(255,207,107,.35)}
 .ibtn:active{transform:translateY(4px)}
+.px[disabled],.px[disabled]:hover{opacity:.5;cursor:not-allowed;background:var(--panel);color:var(--dim);text-shadow:none;transform:none;box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),0 8px 0 0 #07051a}
+.px[disabled]::before{display:none}
+.px small{font-size:12px;color:var(--dim);margin-left:6px}
 .ibtn::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);white-space:nowrap;font-size:14px;color:var(--ink);background:#07051a;padding:6px 10px;box-shadow:0 -2px 0 0 var(--edge),0 2px 0 0 var(--edge),-2px 0 0 0 var(--edge),2px 0 0 0 var(--edge);opacity:0;pointer-events:none;transition:opacity .12s}
 .ibtn:hover::after,.ibtn:focus-visible::after,.ibtn.gpf::after{opacity:1}
 .diffrow{margin-top:4px}

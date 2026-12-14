@@ -49,10 +49,12 @@ window.ART = (() => {
     bateria: ["l..........l", ".l........l.", "..l......l..", "..oooooooo..", ".onnnnnnnno.", "oonnnnnnnnoo", "o##########o", "o#y#y#y#y##o", "o##########o", "o#########do", ".oooooooooo.", "............"],
     // menu
     cifrao: [".....##.....", "...######...", "..##.##.##..", "..##.##.....", "...#####....", ".....#####..", ".....##.##..", "..##.##.##..", "...######...", ".....##.....", "............", "............"],
+    engrenagem: [".....##.....", ".##..##..##.", ".##########.", "..###..###..", "..##....##..", "####....####", "####....####", "..##....##..", "..###..###..", ".dddddddddd.", ".dd..dd..dd.", ".....dd....."],
+    ajuda: ["...######...", "..########..", "..###..###..", "........###.", ".......####.", ".....####...", ".....###....", ".....###....", "............", ".....###....", ".....###....", "............"],
     inseto: ["..k......k..", "...k....k...", "....kkkk....", "...kkkkkk...", "k.o##kk##o.k", ".ko#wkk##ok.", "..o##kk##o..", "k.o##kk##o.k", ".ko##kk##ok.", "..o##kk##o..", "...o#kk#o...", "....oooo...."]
   };
   // cor natural de cada instrumento
-  const ICOL = {piano: "#3a2f63", cello: "#b5652e", violao: "#d9a066", violino: "#a8462a", caixinha: "#c96a8a", synth: "#4a4a6a", xilo: "#888888", bateria: "#d9534f", cifrao: "#ffcf6b", inseto: "#e8484a"};
+  const ICOL = {piano: "#3a2f63", cello: "#b5652e", violao: "#d9a066", violino: "#a8462a", caixinha: "#c96a8a", synth: "#4a4a6a", xilo: "#888888", bateria: "#d9534f", cifrao: "#ffcf6b", inseto: "#e8484a", engrenagem: "#c9c3e0", ajuda: "#7ad8ff"};
   function grayOf(hex) {
     const n = parseInt(hex.slice(1), 16), l = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
     const v = Math.round(58 + l * 70);
@@ -68,8 +70,8 @@ window.ART = (() => {
     rows.forEach((r, y) => { for (let x = 0; x < 12; x++) { const ch = r[x]; if (!ch || ch === ".") continue;
       let f = map[ch] || FIX[ch] || col; if (gray) f = ch === "o" ? "#2a2540" : grayOf(f);
       c.fillStyle = f; c.fillRect(x, y, 1, 1); } });
-    // o cifrao n tem contorno, ent ganha uma sombrinha
-    if (name === "cifrao") { const s = cnv(12, 12), sc = s.getContext("2d"); sc.drawImage(cv, 1, 1); sc.globalCompositeOperation = "source-in"; sc.fillStyle = "#160f2e"; sc.fillRect(0, 0, 12, 12); sc.globalCompositeOperation = "source-over"; sc.drawImage(cv, 0, 0); return (iconCache[key] = s); }
+    // cifrao, engrenagem e ? n tem contorno, ent ganham uma sombrinha
+    if (name === "cifrao" || name === "engrenagem" || name === "ajuda") { const s = cnv(12, 12), sc = s.getContext("2d"); sc.drawImage(cv, 1, 1); sc.globalCompositeOperation = "source-in"; sc.fillStyle = "#160f2e"; sc.fillRect(0, 0, 12, 12); sc.globalCompositeOperation = "source-over"; sc.drawImage(cv, 0, 0); return (iconCache[key] = s); }
     return (iconCache[key] = cv);
   }
   function icon(c, name, x, y, col, alpha = 1, gray = false) {

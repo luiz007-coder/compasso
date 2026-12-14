@@ -32,10 +32,12 @@
   <div class="btns">
     <button class="px gold" id="bContinue" hidden>CONTINUAR</button>
     <button class="px gold" data-go="modeScr">JOGAR</button>
-    <button class="px" data-go="options">OPÇÕES</button>
-    <button class="px" data-go="about">SOBRE</button>
-    <!-- apoie ($) e relatar bug. o texto aparece no hover -->
+    <!-- conquistas: so vem dps da 0.1, por enqnt fica travado -->
+    <button class="px" id="bAch" disabled title="Em breve">CONQUISTAS <small>em breve</small></button>
+    <!-- opcoes, sobre, apoie e bug. o texto aparece no hover -->
     <div class="irow">
+      <button class="ibtn" data-go="options" data-tip="Configurações" aria-label="Configurações"><img alt="" id="iOpt"></button>
+      <button class="ibtn" data-go="about" data-tip="Sobre" aria-label="Sobre"><img alt="" id="iAbout"></button>
       <a class="ibtn" id="bSupport" href="#" target="_blank" rel="noopener" data-tip="Apoie o projeto" aria-label="Apoie o projeto"><img alt="" id="iSupport"></a>
       <a class="ibtn" id="bBug" href="#" target="_blank" rel="noopener" data-tip="Relatar um bug" aria-label="Relatar um bug"><img alt="" id="iBug"></a>
     </div>
