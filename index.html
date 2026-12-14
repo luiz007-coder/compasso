@@ -34,13 +34,14 @@
     <button class="px gold" data-go="modeScr">JOGAR</button>
     <button class="px" data-go="options">OPÇÕES</button>
     <button class="px" data-go="about">SOBRE</button>
-    <div class="row">
-      <a class="px pink" id="bStripe" href="#" target="_blank" rel="noopener">APOIE</a>
-      <a class="px pink" id="bVakinha" href="#" target="_blank" rel="noopener">VAKINHA</a>
+    <!-- apoie ($) e relatar bug. o texto aparece no hover -->
+    <div class="irow">
+      <a class="ibtn" id="bSupport" href="#" target="_blank" rel="noopener" data-tip="Apoie o projeto" aria-label="Apoie o projeto"><img alt="" id="iSupport"></a>
+      <a class="ibtn" id="bBug" href="#" target="_blank" rel="noopener" data-tip="Relatar um bug" aria-label="Relatar um bug"><img alt="" id="iBug"></a>
     </div>
     <div class="msg" id="menuMsg"></div>
   </div>
-  <button class="ver" id="ver" title="ver novidades"></button>
+  <div class="ver" id="ver"></div>
 </section>
 
 <!-- escolha do modo de jogo -->
@@ -59,55 +60,62 @@
     </button>
     <div class="opt diffrow"><span>DIFICULDADE</span><button class="toggle" id="tDiff2">RITMADO</button></div>
     <p class="note" id="dDesc2"></p>
-    <button class="px" data-go="menu">VOLTAR</button>
+    <button class="px back" data-go="menu">VOLTAR</button>
   </div>
 </section>
 
 <section class="screen off" id="options">
-  <div class="panel">
+  <div class="panel optp">
     <h2>OPÇÕES</h2>
-    <div class="opt"><label for="vMus">MÚSICA</label><input type="range" id="vMus" min="0" max="100"></div>
-    <div class="opt"><label for="vSfx">EFEITOS</label><input type="range" id="vSfx" min="0" max="100"></div>
-    <div class="opt"><span>DIFICULDADE</span><button class="toggle" id="tDiff">RITMADO</button></div>
+    <h3>SOM</h3>
+    <div class="opt"><label for="vMus">Música</label><input type="range" id="vMus" min="0" max="100"></div>
+    <div class="opt"><label for="vSfx">Efeitos</label><input type="range" id="vSfx" min="0" max="100"></div>
+    <h3>JOGO</h3>
+    <div class="opt"><span>Dificuldade</span><button class="toggle" id="tDiff">RITMADO</button></div>
     <p class="note" id="dDesc"></p>
-    <div class="opt"><span>TELA CHEIA</span><button class="toggle" id="tFull" aria-pressed="false">NÃO</button></div>
-    <div class="opt"><span>PIXELS</span><button class="toggle" id="tScale">MÉDIO</button></div>
-    <div class="opt"><span>CONTROLES</span><button class="toggle" id="bControls">VER</button></div>
-    <p class="note">No ritmo CALMO, as notas demoram mais para chegar e a margem de acerto é maior.</p>
-    <button class="px" data-go="back">VOLTAR</button>
+    <div class="opt"><span>Clima reage ao seu jeito de tocar</span><button class="toggle" id="tWx">SIM</button></div>
+    <div class="opt"><span>Textos de acerto (PERFEITO, BOM...)</span><button class="toggle" id="tTxt">SIM</button></div>
+    <div class="opt"><span>Vibração do controle</span><button class="toggle" id="tRum">SIM</button></div>
+    <h3>TELA</h3>
+    <div class="opt"><span>Tela cheia</span><button class="toggle" id="tFull">NÃO</button></div>
+    <div class="opt"><span>Tamanho dos pixels</span><button class="toggle" id="tScale">MÉDIO</button></div>
+    <div class="opt"><span>Câmera em movimento</span><button class="toggle" id="tCam">SIM</button></div>
+    <div class="opt"><span>Controles</span><button class="toggle" id="bControls">VER</button></div>
+    <button class="px back" data-go="back">VOLTAR</button>
   </div>
 </section>
 
-<!-- controles: teclado e controle -->
+<!-- controles: aba de teclado e aba de controle -->
 <section class="screen off" id="controls">
-  <div class="panel">
+  <div class="panel optp">
     <h2>CONTROLES</h2>
-    <div class="opt"><span>BOTÕES</span><button class="toggle" id="tPad">AUTOMÁTICO</button></div>
-    <p class="note" id="ctStatus"></p>
-    <div class="scroll"><table class="ctt" id="ctTable"></table></div>
-    <p class="note">No modo TOQUE: clique nas notas, ou aperte ESPAÇO. Segure nas notas longas.</p>
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tabKb" role="tab">TECLADO</button>
+      <button class="tab" id="tabPad" role="tab">CONTROLE</button>
+    </div>
+    <div id="ctPadOpts">
+      <div class="opt"><span>Desenho dos botões</span><button class="toggle" id="tPad">AUTOMÁTICO</button></div>
+      <p class="note" id="ctStatus"></p>
+    </div>
+    <div id="ctList"></div>
     <p class="test" id="ctTest">aperte qualquer botão para testar</p>
-    <button class="px" data-go="options">VOLTAR</button>
-  </div>
-</section>
-
-<!-- novidades: o historico das versoes, vem do versions.js -->
-<section class="screen off" id="news">
-  <div class="panel newsp">
-    <h2>NOVIDADES</h2>
-    <div class="scroll" id="newsList"></div>
-    <button class="px" data-go="menu">VOLTAR</button>
+    <button class="px back" data-go="options">VOLTAR</button>
   </div>
 </section>
 
 <section class="screen off" id="about">
-  <div class="panel">
+  <div class="panel aboutp">
     <h2>SOBRE</h2>
-    <p>Compasso é uma vida inteira contada em música. Cada nota é um momento: uma bola, um amigo, um amor, uma conta para pagar.</p>
-    <p>Cada pessoa que entra na sua vida traz um instrumento para a música, e no modo Cordas, uma corda nova. Quem vai embora leva o seu. A trilha de cada fase muda conforme as suas escolhas.</p>
+    <p class="lead">Compasso é um jogo sobre uma vida inteira, contada em música.</p>
+    <p>Você nasce, cresce, se apaixona, perde gente, ganha gente, envelhece. Cada nota que passa é uma coisa da vida: uma bola no quintal, um livro, um abraço, uma conta para pagar, um remédio que você esqueceu de tomar. Você não vai conseguir segurar todas. Ninguém consegue.</p>
+    <p>Cada pessoa que entra na sua vida vira um instrumento e passa a tocar com você. Quando ela vai embora, o instrumento para. Entre uma fase e outra, você faz escolhas, e cada vida sorteia perguntas diferentes. O céu também presta atenção: quando você vai bem, ele abre; quando você deixa as coisas passarem, ele fecha.</p>
+    <p>No fim, o jogo escreve a sua história a partir do jeito que você tocou. As notas que você acertou viram estrelas. As que passaram ficam em silêncio.</p>
+    <h3>O QUE EU QUIS DIZER</h3>
+    <p>Eu queria fazer um jogo calmo, mas que te fizesse pensar. A vida é feita de notas pequenas, e quase nunca a gente percebe quais eram as importantes enquanto elas estão passando. Às vezes a nota mais bonita é a mais fraca, lá no fim.</p>
     <p>Não existe game over. Só a vida que você viveu.</p>
-    <p id="credits"></p>
-    <button class="px" data-go="menu">VOLTAR</button>
+    <p class="sign">— Luiz Gabriel</p>
+    <p class="note" id="credits"></p>
+    <button class="px back" data-go="menu">VOLTAR</button>
   </div>
 </section>
 
@@ -174,6 +182,7 @@
 
 <section class="screen off" id="choice">
   <div class="panel choicep">
+    <div class="lifebars" id="chStats"></div>
     <div class="age" id="chAge"></div>
     <p class="story" id="chText"></p>
     <div class="btns wide" id="chOpts"></div>
@@ -186,9 +195,12 @@
     <div class="epitext" id="eText"></div>
     <div class="epiend" id="eEnd" hidden>
       <div class="stone">
-        <div class="rip" id="eName"></div>
-        <div class="dates" id="eDates"></div>
-        <div class="epitaph" id="eEpitaph"></div>
+        <canvas id="tomb"></canvas>
+        <div class="stxt">
+          <div class="rip" id="eName"></div>
+          <div class="dates" id="eDates"></div>
+          <div class="epitaph" id="eEpitaph"></div>
+        </div>
       </div>
       <div class="score-title">A PARTITURA DA SUA VIDA</div>
       <canvas id="sheet"></canvas>
@@ -203,7 +215,6 @@
 </section>
 
 <script src="js/config.js"></script>
-<script src="js/versions.js"></script>
 <script src="js/input.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/art.js"></script>

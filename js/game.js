@@ -1,31 +1,31 @@
 // jogo: aq junta tudo. telas, fases, os 2 modos, clima, escolhas e o final
 {
 const $ = id => document.getElementById(id);
-const C = window.CONFIG, D = window.DATA, A = window.AUD, R = window.ART, IN = window.INPUT, V = window.VERSIONS;
+const C = window.CONFIG, D = window.DATA, A = window.AUD, R = window.ART, IN = window.INPUT;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 // ---------- opcoes q ficam salvas no navegador ----------
-const OPT = {mus: 70, sfx: 80, scale: 1, diff: 1, pad: 0};
+const OPT = {mus: 70, sfx: 80, scale: 1, diff: 1, pad: 0, wx: 1, txt: 1, rum: 1, cam: 1};
 try { Object.assign(OPT, JSON.parse(localStorage.getItem("compasso_opts") || "{}")); } catch (e) {}
 if (OPT.diff == null || OPT.diff > 3) OPT.diff = 1;
 const saveOpt = () => { try { localStorage.setItem("compasso_opts", JSON.stringify(OPT)); } catch (e) {} };
 const loadGame = () => { try { return JSON.parse(localStorage.getItem("compasso_save") || "null"); } catch (e) { return null; } };
 const saveGame = g => { try { g ? localStorage.setItem("compasso_save", JSON.stringify(g)) : localStorage.removeItem("compasso_save"); } catch (e) {} };
-IN.setPref(OPT.pad);
+IN.setPref(OPT.pad); R.setCamera(OPT.cam);
 
 // dificuldades. win = janela de acerto (perfeito, bom, quase) em seg. speed > 1 = nota mais lenta.
-// base + qnts instrumentos = qnts cordas, mas nunca passa do cap. quer deixar mais facil/dificil? eh aq
+// base + qnts instrumentos = qnts cordas, nunca passa do cap. gap = espaco minimo entre notas nas cordas
 const DIFFS = [
-  {name: "CALMO", desc: "Fácil. Notas devagar, margem grande e só 2 botões.", win: [0.09, 0.17, 0.25], speed: 1.3, base: 1, cap: 2},
-  {name: "RITMADO", desc: "Normal. Até 4 botões, que vão chegando junto com as pessoas da sua vida.", win: [0.06, 0.12, 0.18], speed: 1, base: 2, cap: 4},
-  {name: "INTENSO", desc: "Difícil. Notas rápidas e até 6 botões.", win: [0.045, 0.09, 0.14], speed: 0.85, base: 3, cap: 6},
-  {name: "FORTÍSSIMO", desc: "Hardcore. Margem mínima e até 8 botões. Boa sorte.", win: [0.035, 0.07, 0.11], speed: 0.72, base: 4, cap: 8}
+  {name: "CALMO", desc: "Fácil. Notas devagar, margem grande e só 2 botões.", win: [0.09, 0.17, 0.25], speed: 1.3, base: 1, cap: 2, gap: 0.38},
+  {name: "RITMADO", desc: "Normal. Até 4 botões, que vão chegando junto com as pessoas da sua vida.", win: [0.06, 0.12, 0.18], speed: 1, base: 2, cap: 4, gap: 0.27},
+  {name: "INTENSO", desc: "Difícil. Notas rápidas e até 6 botões.", win: [0.045, 0.09, 0.14], speed: 0.85, base: 3, cap: 6, gap: 0.2},
+  {name: "FORTÍSSIMO", desc: "Hardcore. Margem mínima e até 8 botões. Boa sorte.", win: [0.035, 0.07, 0.11], speed: 0.72, base: 4, cap: 8, gap: 0.15}
 ];
-const MODES = {cordas: "CORDAS", constelacao: "CONSTELAÇÃO"};
 
 // ---------- telas ----------
-const SCREENS = ["splash", "menu", "modeScr", "options", "controls", "about", "news", "loading", "nameScr", "card", "hud", "pause", "results", "choice", "epi"];
+const SCREENS = ["splash", "menu", "modeScr", "options", "controls", "about", "loading", "nameScr", "card", "hud", "pause", "results", "choice", "epi"];
 let current = "splash", optReturn = "menu";
-const BACK = {modeScr: "menu", about: "menu", news: "menu", options: () => optReturn, controls: "options"};
+const BACK = {modeScr: "menu", about: "menu", options: () => optReturn, controls: "options"};
 function show(name) {
   SCREENS.forEach(s => $(s).classList.toggle("off", s !== name));
   current = name;
@@ -37,12 +37,15 @@ function show(name) {
 const cv = $("scene"), cx = cv.getContext("2d"), lcv = $("lanes"), lx = lcv.getContext("2d");
 let W = 320, H = 180, sceneKey = "menu", who = null, scene = null;
 let LW = 0, LH = 0, LS = 3, bandPx = 0, layoutKey = "";
-const LGAP = 12, LPAD = 5;  // espaco entre cordas e a borda de cima, em pixel do canvas das cordas
+const LGAP = 18, LPAD = 6;  // espaco entre cordas e borda, em pixel da faixa
 function layout(force) {
   const on = !!(P && P.lanes && ["hud", "pause", "results"].includes(current));
   if (on) {
-    LS = innerWidth < 700 || innerHeight < 640 || P.n >= 4 ? 2 : 3;  // escala dos pixels da faixa. se tiver grande dms mexe aq
-    LH = P.n * LGAP + LPAD * 2; LW = Math.ceil(innerWidth / LS); bandPx = LH * LS;
+    LH = P.n * LGAP + LPAD * 2;
+    // a faixa ocupa uns 36% da altura. se ficar grande/pequena dms mexe no 0.36
+    LS = clamp(Math.floor(innerHeight * 0.36 / LH), 2, 4);
+    if (innerWidth < 700) LS = Math.min(LS, 3);
+    LW = Math.ceil(innerWidth / LS); bandPx = LH * LS;
   } else bandPx = 0;
   const key = [on, bandPx, innerWidth, innerHeight, OPT.scale].join();
   if (key === layoutKey && !force) return;
@@ -58,9 +61,11 @@ function rebuild() {
   const sc = Math.max(2, Math.round(Math.min(innerWidth, h * 1.6) / (base * 80)));
   W = Math.ceil(innerWidth / sc); H = Math.ceil(h / sc);
   cv.width = W; cv.height = H; cx.imageSmoothingEnabled = false;
+  const old = scene;
   scene = R.build(sceneKey, W, H, who);
+  if (old && old.kind === scene.kind) scene.st = old.st;  // n reseta o clima qnd so mudou o tamanho
 }
-function setScene(key, w) { sceneKey = key; who = w; R.resetParts(); rebuild(); }
+function setScene(key, w) { sceneKey = key; who = w; scene = null; rebuild(); }
 addEventListener("resize", () => layout(true));
 
 // ---------- leitor das mscs (texto do data.js vira nota) ----------
@@ -96,14 +101,14 @@ function parseSong(key) {
     chords.push(...cs);
   }
   chords.unshift(chords[0]); chords.push(chords[chords.length - 1]);
-  return {bpm: S.bpm, style: S.style, vel: S.vel || 1, lead: S.lead, mood: S.mood, chords, notes};
+  return {bpm: S.bpm, style: S.style, vel: S.vel || 1, lead: S.lead, play: S.play || "piano", mood: S.mood, chords, notes};
 }
 
 // ---------- estado da vida ----------
 let G = null;
 function newGame(name, mode) {
-  return {name, mode, chapter: 0, stats: {amor: 0, amizade: 0, familia: 0, ambicao: 0, sonhos: 0, coragem: 0, arrependimento: 0, saude: 0, bondade: 0, alegria: 0},
-    flags: {parents: true}, cats: {}, chap: [], logs: [], life: [], melody: [], moods: [], deathAge: 0};
+  return {name, mode, chapter: 0, stats: {amor: 0, amizade: 0, familia: 0, ambicao: 0, sonhos: 0, coragem: 0, arrependimento: 0, saude: 0, bondade: 0, alegria: 0, dinheiro: 0},
+    flags: {parents: true}, cats: {}, chap: [], logs: [], life: [], moods: [], deathAge: 0};
 }
 function layersNow() {
   const f = G.flags, ch = G.chapter, L = [];
@@ -121,6 +126,11 @@ function whoFor(i) {
     shirt: ["#ff7aa8", "#7ad8ff", "#ffcf6b", "#b49cff", "#c98a8a"][i], hair: i >= 4 ? "#d8d4e0" : "#3a2418"};
 }
 const laneCount = L => { const d = DIFFS[OPT.diff]; return Math.max(2, Math.min(d.cap, d.base + L.length)); };
+// icone de quem ta tocando com vc. o q n eh instrumento ganha o nome entre parenteses
+function bandHTML(L) {
+  const one = (icon, name, extra) => `<span class="ii" title="${name}"><img src="${R.iconURL(icon)}" alt="${name}">${extra ? "(" + name + ")" : ""}</span>`;
+  return one("piano", "você (piano)") + L.map(k => { const I = D.INSTRUMENTS[k]; return one(I.icon, I.name, I.nonInst); }).join("");
+}
 
 // ---------- montando as notas da fase ----------
 function pickCat(weights) {
@@ -129,29 +139,27 @@ function pickCat(weights) {
   for (const [k, w] of ent) { r -= w; if (r <= 0) return k; }
   return ent[0][0];
 }
-function makeNotes(i, song, nLanes) {
-  const ch = D.CHAPTERS[i], f = G.flags, spb = 60 / song.bpm;
+function makeNotes(i, song, nLanes, lanes) {
+  const ch = D.CHAPTERS[i], f = G.flags, spb = 60 / song.bpm, minGap = lanes ? DIFFS[OPT.diff].gap : 0.12;
   const ok = c => !((c === "pet" && !f.pet) || (c === "amizade" && !f.friend && i > 1) || (c === "amor" && !f.partner && i !== 1) || (c === "filho" && !f.child));
   const weights = {}; for (const [c, w] of Object.entries(ch.weights)) if (ok(c)) weights[c] = w;
   const rel = {}; ["familia", "amor", "amizade", "filho", "pet", "memoria"].forEach(c => { if (weights[c]) rel[c] = weights[c]; });
   const pitches = [...new Set(song.notes.map(n => n.midi))].sort((a, b) => b - a);
   const out = [];
-  let x = 0.5, y = 0.36, ang = -0.6, freeAt = -1;
+  let x = 0.5, y = 0.36, ang = -0.6, freeAt = -1, lastT = -9;
   for (const n of song.notes) {
     const t = n.beat * spb;
-    // regra de ouro: uma coisa por vez. se tem nota longa rolando, essa aq some
-    if (t < freeAt - 0.01) continue;
+    // regra de ouro: uma coisa por vez. se tem nota longa rolando, essa aq some. e nada mt grudado
+    if (t < freeAt - 0.01 || t - lastT < minGap) continue;
     const hold = n.dur >= ch.holdMin, end = t + n.dur * spb * (hold ? 0.8 : 1);
-    freeAt = hold ? end + 0.05 : t + 0.01;
-    // posicao na constelacao: anda pela tela e nunca cai em cima das ultimas notas
-    for (let tries = 0; tries < 10; tries++) {
+    freeAt = hold ? end + 0.05 : t + 0.01; lastT = t;
+    for (let tries = 0; tries < 12; tries++) {
       const gap = out.length ? t - out[out.length - 1].t : 1;
-      const dist = Math.max(0.1, Math.min(0.24, gap * 0.25));
+      const dist = Math.max(0.12, Math.min(0.26, gap * 0.28));
       ang += (Math.random() - 0.5) * (tries ? 3 : 1.4);
-      const nx = Math.min(0.88, Math.max(0.12, x + Math.cos(ang) * dist * 0.75));
-      const ny = Math.min(0.6, Math.max(0.16, y + Math.sin(ang) * dist));
-      const clash = out.slice(-5).some(o => Math.hypot((o.x - nx) * 1.6, o.y - ny) < 0.1);
-      if (!clash || tries === 9) { x = nx; y = ny; break; }
+      const nx = clamp(x + Math.cos(ang) * dist * 0.75, 0.1, 0.9), ny = clamp(y + Math.sin(ang) * dist, 0.18, 0.62);
+      const clash = out.slice(-6).some(o => Math.hypot((o.x - nx) * 1.6, o.y - ny) < 0.14);
+      if (!clash || tries === 11) { x = nx; y = ny; break; }
     }
     const lane = Math.min(nLanes - 1, Math.floor(pitches.indexOf(n.midi) / pitches.length * nLanes));
     const cat = hold && Object.keys(rel).length ? pickCat(rel) : pickCat(weights);
@@ -161,24 +169,24 @@ function makeNotes(i, song, nLanes) {
 }
 
 // ---------- clima: a vida responde ao jeito q vc joga ----------
-// mood vai de -1 (tempestade) a 1 (ceu aberto). acerto sobe, erro desce mt
+// mood vai de -1 (tempestade) a 1 (ceu aberto). acerto sobe, erro desce mt. cada cenario usa do seu jeito (ver art.js)
 const WX = {mood: 0.35, flash: 0, jt: 9};
-function wxState() {
-  const m = WX.mood;
-  return {overcast: Math.max(0, Math.min(1, (0.1 - m) * 1.6)), rain: Math.max(0, Math.min(1, (-0.2 - m) * 1.8)),
-    bright: Math.max(0, Math.min(1, (m - 0.55) * 2.2)), flash: WX.flash, jump: WX.jt < 0.3 ? WX.jt / 0.3 : 0};
-}
 function wxTick(dt) {
   const playing = P && current === "hud";
   if (!playing) WX.mood += (0.35 - WX.mood) * Math.min(1, dt * 0.5);
   else WX.mood += (0.3 - WX.mood) * dt * 0.02;
   WX.flash = Math.max(0, WX.flash - dt * 2.5); WX.jt += dt;
-  const w = wxState();
-  if (playing && w.rain > 0.6 && Math.random() < dt * 0.22) { WX.flash = 1; setTimeout(() => A.sfx("thunder"), 200 + Math.random() * 500); }
-  A.ready && A.setTone(playing ? Math.max(0.15, Math.min(1, 0.6 + WX.mood * 0.6)) : 1);
+  if (playing && scene && scene.stormy && Math.random() < dt * 0.25) { WX.flash = 1; setTimeout(() => A.sfx("thunder"), 200 + Math.random() * 500); rumble(400, 0.5, 0.3); }
+  A.ready && A.setTone(playing && OPT.wx ? clamp(0.6 + WX.mood * 0.6, 0.15, 1) : 1);
 }
+const wxNow = () => ({mood: OPT.wx ? WX.mood : 0.35, flash: WX.flash, jump: WX.jt < 0.3 ? WX.jt / 0.3 : 0});
 const MILESTONES = [10, 25, 50, 100];
 const EVENT_TXT = {arcoiris: "o céu abriu", baloes: "balões!", passaros: "revoada", cadente: "faça um pedido", fogos: "fogos!"};
+// vibracao do controle (se tiver e se tiver ligado nas opcoes)
+function rumble(ms, strong, weak) {
+  if (!OPT.rum || IN.device !== "pad") return;
+  try { for (const gp of navigator.getGamepads()) if (gp && gp.vibrationActuator) gp.vibrationActuator.playEffect("dual-rumble", {duration: ms, strongMagnitude: strong, weakMagnitude: weak}); } catch (e) {}
+}
 
 // ---------- tocando uma fase ----------
 let P = null, pendingSong = null;
@@ -201,7 +209,7 @@ function startChapter(i) {
     : "Aperte ESPAÇO quando o anel fechar na nota. ") + ch.tip;
   setCardHint();
   stopMenuMusic(); A.stopBacking();
-  $("hBand").innerHTML = L.length ? "tocando com você: " + L.map(k => "<b>" + D.INSTRUMENTS[k].name + "</b>").join(" · ") : "tocando com você: ninguém, por enquanto";
+  $("hBand").innerHTML = bandHTML(L);
   show("card");
 }
 function setCardHint() { $("cHint").innerHTML = IN.device === "pad" ? "aperte " + IN.glyph("pad", 0) + " para começar" : "clique ou aperte ESPAÇO para começar"; }
@@ -212,8 +220,8 @@ function beginSong() {
   const lanes = G.mode === "cordas", layers = layersNow(), n = laneCount(layers);
   const laneKeys = ["voce", ...layers].slice(0, n);
   while (laneKeys.length < n) laneKeys.push("batida" + laneKeys.length);
-  const notes = makeNotes(i, song, n), spb = 60 / song.bpm, t0 = A.now() + 0.25;
-  P = {i, ch, song, notes, t0, spb, lanes, laneKeys, n, approach: ch.approach * d.speed, travel: ch.lane * d.speed, win: d.win,
+  const notes = makeNotes(i, song, n, lanes), spb = 60 / song.bpm, t0 = A.now() + 0.25;
+  P = {i, ch, song, notes, t0, spb, lanes, laneKeys, n, approach: ch.approach * d.speed, travel: ch.lane * d.speed * 0.8, win: d.win,
     counts: {perfect: 0, good: 0, ok: 0, miss: 0}, pts: 0, judged: 0, combo: 0, maxCombo: 0, paused: false, done: false,
     endT: song.chords.length * 4 * spb, amp: laneKeys.map(() => 0), press: laneKeys.map(() => 0), sparks: []};
   A.playBacking(song, t0, new Set(layers));
@@ -223,27 +231,28 @@ function beginSong() {
 }
 const songTime = () => A.now() - P.t0;
 
-// geometria das cordas, no canvas das cordas
-const lgeo = () => ({hitX: Math.max(26, Math.round(LW * 0.16)), ly: k => LPAD + k * LGAP + LGAP / 2});
+// geometria das cordas, no canvas da faixa
+const lgeo = () => ({hitX: Math.max(34, Math.round(LW * 0.16)), ly: k => LPAD + k * LGAP + LGAP / 2});
 const LANE_EXTRA = ["#9b93b8", "#7a8ab8", "#8ab8a8", "#b8a88a", "#a88ab8", "#8aa8b8"];
 function laneInfo(k) {
   const key = P.laneKeys[k];
-  if (key === "voce") return {name: "você", col: "#f4ecd8"};
-  if (key.startsWith("batida")) return {name: "batida", col: LANE_EXTRA[k % LANE_EXTRA.length]};
-  return {name: D.INSTRUMENTS[key].name, col: D.INSTRUMENTS[key].col};
+  if (key === "voce") return {name: "você (piano)", col: "#f4ecd8", icon: "piano"};
+  if (key.startsWith("batida")) return {name: "bateria", col: LANE_EXTRA[k % LANE_EXTRA.length], icon: "bateria"};
+  const I = D.INSTRUMENTS[key]; return {name: I.name, col: I.col, icon: I.icon};
 }
 function buildLaneUI() {
   const box = $("laneUI"); box.innerHTML = "";
   for (let k = 0; k < P.n; k++) {
     const d = document.createElement("div"), info = laneInfo(k);
-    d.className = "lane"; d.innerHTML = `<span class="g">${IN.laneGlyph(P.n, k)}</span><span class="nm" style="color:${info.col}">${info.name}</span>`;
+    d.className = "lane"; d.title = info.name;
+    d.innerHTML = `<span class="g">${IN.laneGlyph(P.n, k)}</span><span class="nm"><img src="${R.iconURL(info.icon)}" alt="${info.name}"></span>`;
     box.appendChild(d);
   }
 }
 function placeLaneUI() {
   if (!P || !P.lanes) return;
   const g = lgeo(), top = innerHeight - bandPx;
-  [...$("laneUI").children].forEach((d, k) => { d.style.top = (top + g.ly(k) * LS) + "px"; d.style.width = (g.hitX * LS - 14) + "px"; });
+  [...$("laneUI").children].forEach((d, k) => { d.style.top = (top + g.ly(k) * LS) + "px"; d.style.width = (g.hitX * LS - 18) + "px"; });
 }
 IN.on("device", () => {
   if (P && P.lanes) [...$("laneUI").children].forEach((d, k) => { d.querySelector(".g").innerHTML = IN.laneGlyph(P.n, k); });
@@ -256,12 +265,13 @@ function judge(n, res, tnow) {
   n.res = res; n.tj = tnow;
   const J = JUDGE[res];
   P.counts[res]++; P.pts += J.pts; P.judged++;
-  if (res === "miss") { P.combo = 0; A.sfx("miss"); WX.mood = Math.max(-1, WX.mood - 0.14); }
+  if (res === "miss") { P.combo = 0; A.sfx("miss"); WX.mood = Math.max(-1, WX.mood - 0.14); rumble(120, 0.6, 0.2); }
   else {
     P.combo++; P.maxCombo = Math.max(P.maxCombo, P.combo); burst(n); WX.jt = 0;
     WX.mood = Math.min(1, WX.mood + (res === "perfect" ? 0.05 : res === "good" ? 0.03 : 0.01));
     if (res === "perfect") R.grow(scene);
     if (P.lanes) P.amp[n.lane] = 2.2;
+    rumble(40, 0, 0.25);
     const lvl = MILESTONES.indexOf(P.combo);
     if (lvl >= 0 || (P.combo > 100 && P.combo % 50 === 0)) {
       const kind = R.event(scene, lvl >= 0 ? lvl : 3);
@@ -269,26 +279,25 @@ function judge(n, res, tnow) {
       if (kind) toast("×" + P.combo + " · " + EVENT_TXT[kind], "#ffcf6b");
     }
   }
-  popAt(n, J.txt, J.col, res === "miss");
+  if (OPT.txt) popAt(n, J.txt, J.col, res === "miss");
   const c = G.cats[n.cat] || (G.cats[n.cat] = {hit: 0, tot: 0});
   c.tot++; if (res !== "miss") c.hit++;
-  G.life.push([P.i, n.cat, res === "miss" ? 0 : 1]);
-  G.melody.push(res === "miss" ? 0 : n.midi);
+  G.life.push([P.i, n.cat, res === "miss" ? 0 : 1, n.midi]);
   const acc = P.pts / P.judged;
   $("hAcc").textContent = Math.round(acc * 100) + "%";
   $("hCombo").textContent = P.combo >= 5 ? "×" + P.combo : "";
-  cv.style.filter = "saturate(" + (0.3 + 0.7 * acc).toFixed(2) + ")";
+  cv.style.filter = "saturate(" + (0.4 + 0.6 * acc).toFixed(2) + ")";
+}
+// o som da nota q vc toca muda em cada msc (campo play no data.js)
+function playNote(midi, dur, vel) {
+  const f = A.INST[P.song.play] || A.INST.piano;
+  return f(midi, A.now(), dur, vel) || null;
 }
 function hitNote(n, dt, src) {
   const res = dt <= P.win[0] ? "perfect" : dt <= P.win[1] ? "good" : "ok";
   const vel = res === "perfect" ? 1 : res === "good" ? 0.85 : 0.7;
-  if (n.hold) {
-    n.st = 1; n.res0 = res; n.by = src;
-    n.v = A.INST.piano(n.midi, A.now(), n.end - n.t + 0.6, vel);
-  } else {
-    n.st = 2; A.INST.piano(n.midi, A.now(), Math.min(n.dur, 1.6), vel);
-    judge(n, res, songTime());
-  }
+  if (n.hold) { n.st = 1; n.res0 = res; n.by = src; n.v = playNote(n.midi, n.end - n.t + 0.6, vel); }
+  else { n.st = 2; playNote(n.midi, Math.min(n.dur, 1.6), vel); judge(n, res, songTime()); }
 }
 // constelacao: espaco (ou clique/A) acerta a proxima nota, onde ela estiver
 function hitNext(src) {
@@ -317,7 +326,7 @@ function release(src) {
   if (!P) return;
   const t = songTime();
   for (const n of P.notes) if (n.st === 1 && n.by === src) {
-    n.st = 2; n.v && n.v.release(A.now());
+    n.st = 2; n.v && n.v.release && n.v.release(A.now());
     judge(n, t >= n.end - 0.15 ? n.res0 : "ok", t);
   }
 }
@@ -326,27 +335,28 @@ function updateSong() {
   const t = songTime(), wOk = P.win[2];
   for (const n of P.notes) {
     if (n.st === 0 && t > n.t + wOk) { n.st = 2; judge(n, "miss", t); }
-    else if (n.st === 1 && t >= n.end) { n.st = 2; n.v && n.v.release(A.now() + 0.3); judge(n, n.res0, t); }
+    else if (n.st === 1 && t >= n.end) { n.st = 2; n.v && n.v.release && n.v.release(A.now() + 0.3); judge(n, n.res0, t); }
   }
-  const ch = P.ch, endAge = P.i === 4 ? G.deathAge : ch.ages[1], prog = Math.min(1, Math.max(0, t / P.endT));
+  const ch = P.ch, endAge = P.i === 4 ? G.deathAge : ch.ages[1], prog = clamp(t / P.endT);
   $("hAge").textContent = Math.floor(ch.ages[0] + (endAge - ch.ages[0]) * prog) + " anos";
   $("hProg").style.width = (prog * 100).toFixed(1) + "%";
   if (t > P.endT + 0.5) finishSong();
 }
-// desenha a faixa das cordas (canvas separado, embaixo)
+// faixa das cordas (canvas separado, embaixo)
 function drawLanes() {
   const t = songTime(), g = lgeo(), fade = P.ch.fade, speed = (LW - g.hitX) / P.travel, c = lx;
   c.fillStyle = "#0c0920"; c.fillRect(0, 0, LW, LH);
   c.fillStyle = "#3b2f6b"; c.fillRect(0, 0, LW, 1);
   c.fillStyle = "#1a1438"; c.fillRect(0, 1, LW, 1);
+  c.fillStyle = "#120e2a"; c.fillRect(0, 2, g.hitX - 9, LH - 2);
   for (let k = 0; k < P.n; k++) {
     const ly = g.ly(k), col = laneInfo(k).col, amp = P.amp[k];
     c.fillStyle = col; c.globalAlpha = 0.45;
     for (let x = g.hitX; x < LW; x++) c.fillRect(x, Math.round(ly + Math.sin(x * 0.55 + t * 55) * amp * Math.max(0, 1 - (x - g.hitX) / (LW * 0.8))), 1, 1);
     c.globalAlpha = 1;
     P.amp[k] *= 0.88;
-    if (P.press[k] > 0) R.disc(c, g.hitX, Math.round(ly), 4, col, 0.35 * P.press[k]);
-    R.ring(c, g.hitX, Math.round(ly), 5, col, 0.9);
+    if (P.press[k] > 0) R.disc(c, g.hitX, Math.round(ly), 7, col, 0.35 * P.press[k]);
+    R.ring(c, g.hitX, Math.round(ly), 8, col, 0.9);
     P.press[k] = Math.max(0, P.press[k] - 0.08);
   }
   c.fillStyle = "#f4ecd8"; c.globalAlpha = 0.2; c.fillRect(g.hitX, 2, 1, LH - 2); c.globalAlpha = 1;
@@ -354,22 +364,22 @@ function drawLanes() {
     const n = P.notes[k], ly = Math.round(g.ly(n.lane)), cat = D.CATS[n.cat], col = laneInfo(n.lane).col;
     let X = Math.round(g.hitX + (n.t - t) * speed);
     const tailX = Math.round(g.hitX + (n.end - t) * speed);
-    if (X > LW + 12) continue;
+    if (X > LW + 14) continue;
     if (n.st === 2) {
       const a = 1 - (t - n.tj) / 0.35;
       if (a <= 0) continue;
-      if (n.res === "miss") R.icon(c, cat.icon, Math.max(g.hitX - 4, X - 4), ly - 4 + Math.round((1 - a) * 3), cat.col, a * 0.8, true);
-      else R.ring(c, g.hitX, ly, 5 + Math.round((1 - a) * 5), col, a);
+      if (n.res === "miss") R.icon(c, cat.icon, Math.max(g.hitX - 6, X - 6), ly - 6 + Math.round((1 - a) * 4), cat.col, a * 0.8, true);
+      else R.ring(c, g.hitX, ly, 8 + Math.round((1 - a) * 6), col, a);
       continue;
     }
     if (n.st === 1) X = g.hitX;
     if (n.hold && tailX > X) {
       c.globalAlpha = (n.st === 1 ? 0.9 : 0.5) * fade; c.fillStyle = col;
-      c.fillRect(X, ly - 1, tailX - X, 3); c.fillRect(tailX - 1, ly - 3, 2, 7);
+      c.fillRect(X, ly - 1, tailX - X, 3); c.fillRect(tailX - 1, ly - 4, 2, 9);
       c.globalAlpha = 1;
     }
-    R.disc(c, X, ly, 5, "#0c0920", 0.8);
-    R.icon(c, cat.icon, X - 4, ly - 4 - (n.st === 1 && Math.sin(t * 20) > 0 ? 1 : 0), cat.col, n.st === 1 ? 1 : fade);
+    R.disc(c, X, ly, 8, "#0c0920", 0.85);
+    R.icon(c, cat.icon, X - 6, ly - 6 - (n.st === 1 && Math.sin(t * 20) > 0 ? 1 : 0), cat.col, n.st === 1 ? 1 : fade);
   }
   drawSparks(c, P.sparks);
 }
@@ -384,21 +394,21 @@ function drawStars() {
     const X = Math.round(n.x * W), Y = Math.round(n.y * H), cat = D.CATS[n.cat];
     if (fading) {
       const a = 1 - (t - n.tj) / 0.35;
-      if (n.res === "miss") R.icon(cx, cat.icon, X - 4, Y - 4 + Math.round((1 - a) * 6), cat.col, a * 0.8, true);
-      else R.ring(cx, X, Y, 7 + Math.round((1 - a) * 6), cat.col, a);
+      if (n.res === "miss") R.icon(cx, cat.icon, X - 6, Y - 6 + Math.round((1 - a) * 6), cat.col, a * 0.8, true);
+      else R.ring(cx, X, Y, 9 + Math.round((1 - a) * 7), cat.col, a);
       continue;
     }
     if (n.st === 0) next = n;
     const pre = Math.max(0, n.t - t), appear = Math.min(1, (t - (n.t - P.approach)) / 0.2);
     const alpha = appear * (n.st === 1 ? 1 : fade);
-    R.disc(cx, X, Y, 6, "#07051a", 0.55 * alpha);
-    if (n.hold) R.ring(cx, X, Y, 8, cat.col, alpha * 0.9);
+    R.disc(cx, X, Y, 8, "#07051a", 0.55 * alpha);
+    if (n.hold) R.ring(cx, X, Y, 10, cat.col, alpha * 0.9);
     if (n.st === 1) {
-      R.arc(cx, X, Y, 10, Math.min(1, (t - n.t) / (n.end - n.t)), cat.col);
-      R.icon(cx, cat.icon, X - 4, Y - 4 - (Math.sin(t * 20) > 0 ? 1 : 0), cat.col, 1);
+      R.arc(cx, X, Y, 12, Math.min(1, (t - n.t) / (n.end - n.t)), cat.col);
+      R.icon(cx, cat.icon, X - 6, Y - 6 - (Math.sin(t * 20) > 0 ? 1 : 0), cat.col, 1);
     } else {
-      R.ring(cx, X, Y, 7 + Math.round(pre / P.approach * 18), cat.col, alpha * (fade < 1 ? 0.6 : 1), pre < 0.12 ? 2 : 1);
-      R.icon(cx, cat.icon, X - 4, Y - 4, cat.col, alpha);
+      R.ring(cx, X, Y, 9 + Math.round(pre / P.approach * 18), cat.col, alpha * (fade < 1 ? 0.6 : 1), pre < 0.12 ? 2 : 1);
+      R.icon(cx, cat.icon, X - 6, Y - 6, cat.col, alpha);
     }
   }
   // fiozinho ligando a proxima nota com a q vem dps, tipo constelacao msm
@@ -407,7 +417,7 @@ function drawStars() {
     if (nx && nx.t - t < P.approach * 1.4) {
       const x0 = next.x * W, y0 = next.y * H, x1 = nx.x * W, y1 = nx.y * H, len = Math.hypot(x1 - x0, y1 - y0);
       cx.fillStyle = "#f4ecd8"; cx.globalAlpha = 0.25;
-      for (let s = 10; s < len - 10; s += 3) cx.fillRect(Math.round(x0 + (x1 - x0) * s / len), Math.round(y0 + (y1 - y0) * s / len), 1, 1);
+      for (let s = 12; s < len - 12; s += 3) cx.fillRect(Math.round(x0 + (x1 - x0) * s / len), Math.round(y0 + (y1 - y0) * s / len), 1, 1);
       cx.globalAlpha = 1;
     }
   }
@@ -419,7 +429,7 @@ function notePos(n) {
 }
 function burst(n) {
   const col = D.CATS[n.cat].col, p = notePos(n);
-  for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, v = 0.4 + Math.random() * 0.8;
+  for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28, v = 0.4 + Math.random() * 0.9;
     P.sparks.push({x: p.cvx, y: p.cvy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.3, l: 18 + Math.random() * 10, c: Math.random() < 0.3 ? "#ffffff" : col}); }
 }
 function drawSparks(c, list) {
@@ -433,7 +443,7 @@ function drawSparks(c, list) {
 function popAt(n, txt, col, small) {
   const d = document.createElement("div"), p = notePos(n);
   d.className = "pop" + (small ? " small" : ""); d.textContent = txt; d.style.color = col;
-  d.style.left = (p.px + (P.lanes ? 44 : 0)) + "px"; d.style.top = (p.py - (P.lanes ? 4 : 30)) + "px";
+  d.style.left = (p.px + (P.lanes ? 60 : 0)) + "px"; d.style.top = (p.py - (P.lanes ? 4 : 34)) + "px";
   $("fx").appendChild(d); setTimeout(() => d.remove(), 750);
 }
 function toast(txt, col) {
@@ -457,14 +467,33 @@ function finishSong() {
   setTimeout(() => show("results"), 400);
 }
 
+// ---------- barras da vida (tipo bitlife) ----------
+const BARS = [
+  ["flor", "Felicidade", "#ffcf6b", s => 50 + 7 * (s.alegria + s.sonhos + s.coragem * 0.5 - s.arrependimento * 1.5)],
+  ["maca", "Saúde", "#7ee081", s => 55 + 9 * s.saude + (ratio("saude", 0.6) - 0.6) * 40],
+  ["amigos", "Laços", "#ff6b9a", s => 40 + 6 * (s.amor + s.amizade + s.familia + s.bondade * 0.5)],
+  ["moeda", "Grana", "#e8c34a", s => 40 + 10 * (s.dinheiro + s.ambicao * 0.6)]
+];
+let lastBars = null;
+function renderBars() {
+  const vals = BARS.map(b => Math.round(clamp(b[3](G.stats), 3, 100)));
+  $("chStats").innerHTML = BARS.map(([ic, name, col], k) => {
+    const dir = lastBars ? Math.sign(vals[k] - lastBars[k]) : 0;
+    return `<div class="lb${dir > 0 ? " up" : dir < 0 ? " down" : ""}"><span><img src="${R.iconURL(ic)}" alt="">${name}</span><div class="bar2"><i style="width:${(lastBars || vals)[k]}%;background:${col}"></i></div></div>`;
+  }).join("");
+  // anima da barra velha pra nova
+  requestAnimationFrame(() => [...$("chStats").querySelectorAll(".bar2 i")].forEach((el, k) => { el.style.width = vals[k] + "%"; }));
+  lastBars = vals;
+}
+
 // ---------- escolhas ----------
 let choiceQueue = [], typing = null;
-function runChoices(i) { P = null; choiceQueue = D.CHOICES.filter(c => c.after === i); nextChoice(); }
+function runChoices(i) { P = null; choiceQueue = D.pickChoices(i, G); lastBars = null; nextChoice(); }
 function nextChoice() {
   let c;
   while ((c = choiceQueue.shift()) && c.when && !c.when(G)) {}
   if (!c) { saveGame(G); G.chapter < 4 ? startChapter(G.chapter + 1) : epilogue(); return; }
-  show("choice");
+  show("choice"); renderBars();
   $("chAge").textContent = "AOS " + c.age + " ANOS";
   const box = $("chOpts"); box.innerHTML = "";
   typeText($("chText"), c.text, () => {
@@ -484,12 +513,13 @@ function pick(c, o) {
   $("chOpts").innerHTML = "";
   const src = c.event ? c : o;
   if (c.event && c.apply) c.apply(G);
-  for (const [k, v] of Object.entries(o.fx || {})) G.stats[k] = (G.stats[k] || 0) + v;
+  for (const [k, v] of Object.entries(src.fx || {})) G.stats[k] = (G.stats[k] || 0) + v;
   Object.assign(G.flags, o.flags || {});
   if (src.log) G.logs.push({after: c.after, text: src.log});
   if (src.inst) toast("♪ " + D.INSTRUMENTS[src.inst].name.toUpperCase() + " ENTROU NA SUA MÚSICA", "#ffcf6b");
   if (src.lost) toast(D.INSTRUMENTS[src.lost].name.toUpperCase() + " SILENCIOU", "#9b93b8");
-  setTimeout(nextChoice, src.inst || src.lost ? 900 : 250);
+  renderBars();
+  setTimeout(nextChoice, src.inst || src.lost ? 1100 : 600);
 }
 function typeText(el, text, done) {
   clearInterval(typing); el.textContent = ""; let k = 0;
@@ -506,18 +536,29 @@ function computeDeath() {
   const a = 74 + (h - 0.6) * 30 + G.stats.saude * 2 + (G.flags.partner ? 2 : 0) - (G.stats.ambicao >= 4 ? 3 : 0) + Math.round(Math.random() * 4 - 2);
   return Math.max(64, Math.min(97, Math.round(a)));
 }
+// o final le a partitura: qnt vc acertou em cada fase, sequencia, buracos, oq vc mais segurou
 function narrative() {
-  const N = G.name, out = [], acc = k => (G.chap[k] || {acc: 0.7}).acc, mood = k => D.MOOD_LINES[G.moods[k]] || "";
+  const N = G.name, out = [], ch = k => G.chap[k] || {acc: 0.7, hit: 0, tot: 0, maxCombo: 0}, acc = k => ch(k).acc, mood = k => D.MOOD_LINES[G.moods[k]] || "";
+  const logs = a => G.logs.filter(l => l.after === a).map(l => l.text).join(" ");
+  const sheet = k => { const a = acc(k);
+    return a > 0.9 ? "Na partitura, esse trecho ficou inteiro, sem um buraco." : a > 0.7 ? "Na partitura, esse trecho ficou cheio, com poucos silêncios."
+      : a > 0.45 ? "Na partitura, esse trecho ficou com buracos." : "Na partitura, esse trecho ficou quase em branco."; };
   out.push(acc(0) > 0.8 ? `${N} nasceu numa manhã comum e foi uma criança que não deixava nada passar: cada bola, cada estrela, cada abraço.`
     : acc(0) > 0.55 ? `${N} nasceu numa manhã comum e teve uma infância de joelho ralado e janela acesa.`
     : `${N} nasceu numa manhã comum. Foi uma infância distraída; muita coisa passou sem que você visse.`);
-  const logs = a => G.logs.filter(l => l.after === a).map(l => l.text).join(" ");
-  if (logs(0)) out.push(logs(0));
-  out.push([mood(1), acc(1) > 0.75 ? "Você dançou junto." : "Às vezes, você ficou para trás.", logs(1)].filter(Boolean).join(" "));
-  out.push([mood(2), acc(2) > 0.7 ? "Deu conta de quase tudo." : "Nem tudo deu para segurar.", logs(2)].filter(Boolean).join(" "));
-  out.push([mood(3), acc(3) > 0.7 ? "Aprendeu a escolher o que segurar." : "Passou mais rápido do que você esperava.", logs(3)].filter(Boolean).join(" "));
+  if (logs(0)) out.push(logs(0) + " " + sheet(0));
+  out.push([mood(1), acc(1) > 0.75 ? "Você dançou junto." : "Às vezes, você ficou para trás.", logs(1), sheet(1)].filter(Boolean).join(" "));
+  out.push([mood(2), acc(2) > 0.7 ? "Deu conta de quase tudo." : "Nem tudo deu para segurar.", logs(2), sheet(2)].filter(Boolean).join(" "));
+  out.push([mood(3), acc(3) > 0.7 ? "Aprendeu a escolher o que segurar." : "Passou mais rápido do que você esperava.", logs(3), sheet(3)].filter(Boolean).join(" "));
   out.push(acc(4) > 0.7 ? "Na velhice, prestou atenção nas notas mais fracas. Eram as mais bonitas."
     : "Na velhice, as notas ficaram fracas, e algumas memórias foram embora antes de você.");
+  // melhor e pior trecho + maior sequencia
+  const idx = [0, 1, 2, 3, 4].filter(k => G.chap[k]), names = ["infância", "adolescência", "vida adulta", "meia-idade", "velhice"];
+  if (idx.length > 1) {
+    const best = idx.reduce((a, b) => acc(b) > acc(a) ? b : a), worst = idx.reduce((a, b) => acc(b) < acc(a) ? b : a);
+    const streak = Math.max(...idx.map(k => ch(k).maxCombo || 0));
+    out.push(`O trecho mais bonito da sua partitura foi a ${names[best]}. O mais silencioso, a ${names[worst]}. A sua maior sequência sem deixar nada cair foi de ${streak} notas.`);
+  }
   const cs = Object.entries(G.cats).filter(([, c]) => c.tot >= 4).map(([k, c]) => [k, c.hit / c.tot]).sort((a, b) => b[1] - a[1]);
   if (cs.length) {
     let s = `O que você mais segurou na vida foram as notas de ${D.CATS[cs[0][0]].label}.`;
@@ -530,6 +571,10 @@ function narrative() {
   const L = layersNow().map(k => D.INSTRUMENTS[k].name);
   out.push(L.length ? `No seu funeral, tocaram ${L.length > 1 ? L.slice(0, -1).join(", ") + " e " + L[L.length - 1] : L[0]}. E um piano, que era você.`
     : "No seu funeral, tocou só um piano. Mas tocou bonito.");
+  const tot = G.life.length, hits = G.life.filter(l => l[2]).length, r = tot ? hits / tot : 0;
+  out.push(r > 0.8 ? `Naquela noite, o céu ficou cheio. Eram ${hits} estrelas, uma para cada nota que você não deixou passar.`
+    : r > 0.5 ? `Naquela noite, o céu ganhou ${hits} estrelas. Nos buracos entre elas, ficaram as notas que passaram.`
+    : `Naquela noite, o céu ficou quase apagado. Só ${hits} estrelas. Mas elas brilhavam forte.`);
   return out;
 }
 function epitaph() {
@@ -537,14 +582,14 @@ function epitaph() {
   s.saude += ratio("saude", 0.5) > 0.85 ? 2 : 0;
   s.amor += ratio("amor", 0) > 0.85 ? 1 : 0;
   s.familia += ratio("familia", 0) > 0.85 ? 1 : 0;
-  const top = Object.entries(s).sort((a, b) => b[1] - a[1])[0];
-  return D.EPITAPHS[top[1] > 0 ? top[0] : "alegria"];
+  const top = Object.entries(s).filter(([k]) => D.EPITAPHS[k]).sort((a, b) => b[1] - a[1])[0];
+  return D.EPITAPHS[top && top[1] > 0 ? top[0] : "alegria"];
 }
 let epiTimers = [], epiFloat = false;
 function epilogue() {
   saveGame(null);
   G.chapter = 4; P = null;
-  setScene("epilogo", null); cv.style.filter = "";
+  setScene("epilogo", {life: G.life}); cv.style.filter = "";
   show("epi"); epiFloat = true;
   $("eEnd").hidden = true; $("bSkip").hidden = false;
   $("eTop").textContent = G.name.toUpperCase();
@@ -553,11 +598,11 @@ function epilogue() {
   paras.forEach(t => { const p = document.createElement("p"); p.textContent = t; box.appendChild(p); });
   // a msc da sua vida: as notas q vc acertou, uma atras da outra. as q errou viram silencio
   A.init();
-  const mel = G.melody, n = Math.min(72, mel.length), step = mel.length / Math.max(1, n), t0 = A.now() + 1.2, gap = 0.42;
+  const life = G.life, n = Math.min(72, life.length), step = life.length / Math.max(1, n), t0 = A.now() + 1.2, gap = 0.42;
   const prog = ["C", "G", "Am", "F"].map(chordMidi), chords = [];
   for (let k = 0; k < Math.ceil(n * gap / 3.2) + 2; k++) chords.push(prog[k % 4]);
   A.playBacking({bpm: 75, style: "velho", chords, vel: 0.8}, t0, new Set(layersNow()));
-  for (let k = 0; k < n; k++) { const m = mel[Math.floor(k * step)]; if (m) A.INST.piano(m, t0 + k * gap, 0.8, 0.8); }
+  for (let k = 0; k < n; k++) { const l = life[Math.floor(k * step)]; if (l && l[2]) A.INST.piano(l[3], t0 + k * gap, 0.8, 0.8); }
   epiTimers.forEach(clearTimeout); epiTimers = [];
   [...box.children].forEach((p, k) => epiTimers.push(setTimeout(() => p.classList.add("show"), 1500 + k * 3600)));
   epiTimers.push(setTimeout(epiEnd, 1500 + paras.length * 3600 + 800));
@@ -570,20 +615,33 @@ function epiEnd() {
   $("eName").textContent = G.name;
   $("eDates").textContent = G.deathAge + " anos de música";
   $("eEpitaph").textContent = "“" + epitaph() + "”";
-  // partitura: cada quadradinho eh uma nota da vida. cinza = o q passou
-  const sh = $("sheet"), cols = 48, cell = 4, cells = [];
-  let r = 0, col = 0, lastCh = 0;
-  G.life.forEach(([ch, cat, hit]) => {
-    if (ch !== lastCh) { r++; col = 0; lastCh = ch; }
-    if (col >= cols) { col = 0; r++; }
-    cells.push([col++, r, cat, hit]);
-  });
-  sh.width = cols * cell; sh.height = (r + 1) * cell;
-  const c = sh.getContext("2d"), used = new Set();
-  cells.forEach(([x, y, cat, hit]) => { c.fillStyle = hit ? D.CATS[cat].col : "#2b2742"; if (hit) used.add(cat); c.fillRect(x * cell, y * cell, cell - 1, cell - 1); });
-  $("eLegend").innerHTML = [...used].map(k => `<span><i style="background:${D.CATS[k].col}"></i>${D.CATS[k].label}</span>`).join("") +
-    `<span><i style="background:#2b2742"></i>o que passou</span>`;
+  // tumulo pixelado: musgo e flores dependem de qnt vc acertou
+  const tot = G.life.length, hits = G.life.filter(l => l[2]).length;
+  const top = Object.entries(G.cats).sort((a, b) => b[1].hit - a[1].hit).slice(0, 3).map(([k]) => D.CATS[k].col);
+  const tc = $("tomb"), tg = R.tomb(tot ? hits / tot : 0, top); tc.width = tg.width; tc.height = tg.height; tc.getContext("2d").drawImage(tg, 0, 0);
+  drawSheet();
   if (IN.device === "pad") focusFirst();
+}
+// partitura de vdd: uma pauta por fase, cada nota na altura dela. colorida = acertou, cinza vazada = passou
+function drawSheet() {
+  const sh = $("sheet"), rows = [0, 1, 2, 3, 4].map(k => G.life.filter(l => l[0] === k)).filter(r => r.length);
+  const step = 3, rowH = 26, maxN = Math.max(1, ...rows.map(r => r.length));
+  sh.width = Math.min(560, maxN * step + 14); sh.height = rows.length * rowH + 6;
+  const sx = (sh.width - 14) / maxN;
+  const c = sh.getContext("2d"), used = new Set();
+  c.clearRect(0, 0, sh.width, sh.height);
+  rows.forEach((r, ri) => {
+    const y0 = 6 + ri * rowH;
+    c.fillStyle = "#3b2f6b"; for (let l = 0; l < 5; l++) c.fillRect(4, y0 + 4 + l * 3, sh.width - 8, 1);
+    c.fillStyle = "#9b93b8"; c.fillRect(4, y0 + 4, 1, 13); c.fillRect(sh.width - 5, y0 + 4, 1, 13);
+    r.forEach(([, cat, hit, midi], k) => {
+      const x = 8 + Math.round(k * sx), y = Math.round(y0 + 10 - clamp(((midi || 72) - 72) / 1.7, -7, 9) * 1.5);
+      if (hit) { used.add(cat); c.fillStyle = D.CATS[cat].col; c.fillRect(x, y, 2, 2); c.fillRect(x + 1, y - 5, 1, 5); }
+      else { c.fillStyle = "#4a4468"; c.fillRect(x, y, 2, 1); c.fillRect(x, y + 1, 1, 1); c.fillRect(x + 1, y + 1, 1, 1); c.clearRect(x, y, 0, 0); }
+    });
+  });
+  $("eLegend").innerHTML = [...used].map(k => `<span><i style="background:${D.CATS[k].col}"></i>${D.CATS[k].label}</span>`).join("") +
+    `<span><i style="background:#4a4468"></i>o que passou</span>`;
 }
 const floaters = [];
 function drawFloaters(dt) {
@@ -594,7 +652,7 @@ function drawFloaters(dt) {
   }
   for (let k = floaters.length - 1; k >= 0; k--) {
     const f = floaters[k]; f.l += dt; f.y -= 9 * dt; f.x += Math.sin(f.l + f.ph) * 0.1;
-    const a = Math.min(1, f.l) * Math.max(0, Math.min(1, (f.y - H * 0.1) / (H * 0.3)));
+    const a = Math.min(1, f.l) * clamp((f.y - H * 0.1) / (H * 0.3));
     if (f.y < H * 0.45) { cx.globalAlpha = a; cx.fillStyle = D.CATS[f.cat].col; cx.fillRect(f.x | 0, f.y | 0, 1, 1); cx.globalAlpha = 1; }
     else R.icon(cx, D.CATS[f.cat].icon, f.x | 0, f.y | 0, D.CATS[f.cat].col, a * 0.85);
     if (f.y < -4) floaters.splice(k, 1);
@@ -602,7 +660,7 @@ function drawFloaters(dt) {
 }
 
 // ---------- msc do menu: loop enqnt ta nas telas do menu ----------
-const MENU_SCREENS = new Set(["menu", "options", "controls", "about", "news", "modeScr"]);
+const MENU_SCREENS = new Set(["menu", "options", "controls", "about", "modeScr"]);
 let menuOn = false;
 function playMenuMusic() {
   if (menuOn || !A.ready) return;
@@ -617,27 +675,31 @@ function playMenuMusic() {
 function stopMenuMusic() { menuOn = false; A.stopBacking(); }
 
 // ---------- loop principal ----------
-let last = 0;
+let last = 0, np = 0, npT = 0;
+const rootStyle = document.documentElement.style;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
   IN.poll(); wxTick(dt);
-  if (scene) { cx.drawImage(scene.cv, 0, 0); R.animate(cx, scene, t, dt, wxState()); }
+  if (scene) R.animate(cx, scene, t, dt, wxNow());
   if (P && (current === "hud" || current === "pause")) { updateSong(); P.lanes ? drawLanes() : drawStars(); }
   drawFloaters(dt);
   if (current === "loading") drawBounce(t);
+  // notinhas do fundo dos botoes: uma posicao so pra td botao, sempre andando
+  np = (np + dt * 14) % 48; npT += dt;
+  if (npT > 0.05) { npT = 0; rootStyle.setProperty("--np", Math.floor(np / 2) * 2 + "px"); }
   requestAnimationFrame(frame);
 }
 const bc = $("bounce").getContext("2d");
 function drawBounce(t) {
   bc.clearRect(0, 0, 12, 12);
   const b = Math.abs(Math.sin(t / 260));
-  R.icon(bc, "nota", 1, Math.round(2 - b * 2), "#ffcf6b");
-  bc.fillStyle = "#3b2f6b"; bc.fillRect(2, 11, 8 - Math.round(b * 2), 1);
+  R.icon(bc, "nota", 0, Math.round(1 - b * 2), "#ffcf6b");
 }
+addEventListener("pointermove", e => R.setPointer(e.clientX / innerWidth * 2 - 1));
 
 // ---------- navegar nos menus c controle (direcional) ou setas ----------
 function focusables() {
-  return [...$(current).querySelectorAll("button:not([disabled]), a.px, input")].filter(el => el.offsetParent !== null && !el.closest("[hidden]"));
+  return [...$(current).querySelectorAll("button:not([disabled]), a.px, a.ibtn, input")].filter(el => el.offsetParent !== null && !el.closest("[hidden]"));
 }
 function setFocus(el) {
   document.querySelectorAll(".gpf").forEach(e => e.classList.remove("gpf"));
@@ -672,7 +734,7 @@ IN.on("down", b => {
   if (current === "card" && (b === 0 || b === 9)) return beginSong();
   if (current === "pause" && b === 9) return resumeGame();
   if (current === "choice" && b === 0 && typing) return $("chText")._finish();
-  if (current === "controls") $("ctTest").innerHTML = "você apertou: " + IN.glyph("pad", b);
+  if (current === "controls") { $("ctTest").innerHTML = "você apertou: " + IN.glyph("pad", b); if (ctTab !== "pad") { ctTab = "pad"; renderControls(); } }
   if (b === 12) moveFocus(-1);
   else if (b === 13) moveFocus(1);
   else if (b === 14) { if (!nudge(document.activeElement, -1)) moveFocus(-1); }
@@ -687,9 +749,8 @@ addEventListener("pointerdown", e => {
   if (current !== "hud" || !P || e.target.closest("button")) return;
   e.preventDefault();
   if (P.lanes) {
-    // no celular da pra tocar direto na corda
     const top = innerHeight - bandPx;
-    if (e.clientY >= top) laneDown(Math.max(0, Math.min(P.n - 1, Math.floor((e.clientY - top) / LS / LGAP - LPAD / LGAP))), "p" + e.pointerId);
+    if (e.clientY >= top) laneDown(clamp(Math.floor(((e.clientY - top) / LS - LPAD) / LGAP), 0, P.n - 1), "p" + e.pointerId);
   } else hitNext("p" + e.pointerId);
 }, {passive: false});
 addEventListener("pointerup", e => release("p" + e.pointerId));
@@ -706,7 +767,7 @@ addEventListener("keydown", e => {
   if (current === "pause" && e.code === "Escape") { resumeGame(); return; }
   if (current === "card" && (e.code === "Space" || e.code === "Enter")) { e.preventDefault(); beginSong(); return; }
   if (current === "choice" && /^Digit[1-3]$/.test(e.code)) { const b = $("chOpts").children[+e.code.slice(5) - 1]; b && b.click(); return; }
-  if (current === "controls") $("ctTest").innerHTML = "você apertou: " + IN.glyph("kb", e.code);
+  if (current === "controls") { $("ctTest").innerHTML = "você apertou: " + IN.glyph("kb", e.code); }
   if (e.target.tagName === "INPUT" && e.target.type === "text") return;
   if (e.code === "ArrowDown") { e.preventDefault(); moveFocus(1); }
   if (e.code === "ArrowUp") { e.preventDefault(); moveFocus(-1); }
@@ -724,14 +785,15 @@ $("bQuit").addEventListener("click", () => { P = null; A.stopBacking(); A.resume
 $("card").addEventListener("click", beginSong);
 $("bNext").addEventListener("click", () => { A.sfx("click"); runChoices(G.chapter); });
 $("bSkip").addEventListener("click", epiEnd);
-$("bAgain").addEventListener("click", () => { A.sfx("click"); A.stopBacking(); epiFloat = false; floaters.length = 0; P = null; goMenu(); show("modeScr"); });
+$("bAgain").addEventListener("click", () => { A.sfx("click"); A.stopBacking(); epiFloat = false; floaters.length = 0; P = null; goMenu(); renderDiff(); show("modeScr"); });
 $("bMenu2").addEventListener("click", () => { A.stopBacking(); epiFloat = false; floaters.length = 0; P = null; goMenu(); });
 
 // ---------- abertura e menu ----------
-const VER = "v" + V[0].v + " · " + V[0].name;
+const VER = "v" + C.version + " · " + C.versionName;
 $("sDev").textContent = C.devName + " apresenta";
 $("ver").textContent = VER;
-$("credits").textContent = "Desenvolvido por " + C.devName + ". " + VER + ".";
+$("credits").textContent = "Criado por " + C.devName + ". Música gerada pelo próprio jogo. " + VER + ".";
+$("iSupport").src = R.iconURL("cifrao", null, 4); $("iBug").src = R.iconURL("inseto", null, 4);
 const splashT = [setTimeout(() => $("sDev").classList.add("show"), 400), setTimeout(() => $("sQuote").classList.add("show"), 2200), setTimeout(() => $("sHint").classList.add("show"), 4600)];
 let splashDone = false;
 function leaveSplash() { if (splashDone) return; splashDone = true; splashT.forEach(clearTimeout); A.init(); A.setVol(OPT.mus / 100, OPT.sfx / 100); goMenu(); }
@@ -751,7 +813,6 @@ document.querySelectorAll("[data-go]").forEach(b => {
     else { if (g === "options") optReturn = "menu"; if (g === "modeScr") renderDiff(); show(g); }
   });
 });
-$("ver").addEventListener("click", () => { A.init(); A.sfx("click"); renderNews(); show("news"); });
 
 // escolha do modo. constelacao eh coisa de pc (teclado)
 const hasMouse = matchMedia("(pointer: fine)").matches;
@@ -761,7 +822,8 @@ $("mStars").addEventListener("click", () => { A.sfx("choose"); saveGame(null); G
 [$("mCordas"), $("mStars")].forEach(b => b.addEventListener("mouseenter", () => A.sfx("hover")));
 $("bContinue").addEventListener("click", () => {
   A.sfx("click"); const g = loadGame(); if (!g) return;
-  g.mode = g.mode === "trilhas" ? "cordas" : g.mode === "toque" ? "constelacao" : g.mode;  // saves das versoes velhas
+  g.mode = g.mode === "trilhas" ? "cordas" : g.mode === "toque" ? "constelacao" : g.mode;
+  g.stats.dinheiro = g.stats.dinheiro || 0;
   G = g; startLoading(G.mode, true);
 });
 $("bContinue").addEventListener("mouseenter", () => A.sfx("hover"));
@@ -771,7 +833,7 @@ function linkBtn(id, url, label) {
   else a.addEventListener("click", e => { e.preventDefault(); A.sfx("click"); $("menuMsg").textContent = label + ": link em breve!"; });
   a.addEventListener("mouseenter", () => A.sfx("hover"));
 }
-linkBtn("bStripe", C.stripeUrl, "APOIE"); linkBtn("bVakinha", C.vakinhaUrl, "VAKINHA");
+linkBtn("bSupport", C.supportUrl, "Apoie o projeto"); linkBtn("bBug", C.bugUrl, "Relatar bug");
 
 // ---------- opcoes ----------
 const SCALES = ["GRANDE", "MÉDIO", "PEQUENO"], PADS = ["AUTOMÁTICO", "XBOX", "PLAYSTATION"];
@@ -781,6 +843,13 @@ function renderDiff() {
   ["dDesc", "dDesc2"].forEach(id => { $(id).textContent = d.desc; });
 }
 function cycleDiff() { OPT.diff = (OPT.diff + 1) % DIFFS.length; A.sfx("click"); saveOpt(); renderDiff(); }
+// liga/desliga generico (SIM/NAO)
+function toggle(id, key, after) {
+  const el = $(id), paint = () => { el.textContent = OPT[key] ? "SIM" : "NÃO"; el.setAttribute("aria-pressed", !!OPT[key]); };
+  paint();
+  el.onclick = () => { OPT[key] = OPT[key] ? 0 : 1; A.sfx("click"); saveOpt(); paint(); after && after(); };
+}
+toggle("tWx", "wx"); toggle("tTxt", "txt"); toggle("tRum", "rum"); toggle("tCam", "cam", () => R.setCamera(OPT.cam));
 $("vMus").value = OPT.mus; $("vSfx").value = OPT.sfx; $("tScale").textContent = SCALES[OPT.scale]; renderDiff();
 $("vMus").oninput = e => { OPT.mus = +e.target.value; A.setVol(OPT.mus / 100, OPT.sfx / 100); saveOpt(); };
 $("vSfx").oninput = e => { OPT.sfx = +e.target.value; A.setVol(OPT.mus / 100, OPT.sfx / 100); A.sfx("hover"); saveOpt(); };
@@ -788,35 +857,35 @@ $("tScale").onclick = () => { OPT.scale = (OPT.scale + 1) % 3; $("tScale").textC
 $("tDiff").onclick = cycleDiff; $("tDiff2").onclick = cycleDiff;
 $("tFull").onclick = async () => { A.sfx("click"); try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch (e) {} };
 document.addEventListener("fullscreenchange", () => { const on = !!document.fullscreenElement; $("tFull").setAttribute("aria-pressed", on); $("tFull").textContent = on ? "SIM" : "NÃO"; });
-$("bControls").addEventListener("click", () => { A.sfx("click"); renderControls(); show("controls"); });
+$("bControls").addEventListener("click", () => { A.sfx("click"); ctTab = IN.connected ? "pad" : "kb"; renderControls(); show("controls"); });
 $("tPad").onclick = () => { OPT.pad = (OPT.pad + 1) % 3; IN.setPref(OPT.pad); A.sfx("click"); saveOpt(); renderControls(); };
 
-// tela de controles: botoes do jeito do controle conectado
+// tela de controles: aba de teclado e aba de controle
+let ctTab = "kb";
+$("tabKb").onclick = () => { ctTab = "kb"; A.sfx("click"); renderControls(); };
+$("tabPad").onclick = () => { ctTab = "pad"; A.sfx("click"); renderControls(); };
 function renderControls() {
+  const pad = ctTab === "pad", gl = (k, v) => IN.glyph(k, v);
+  $("tabKb").classList.toggle("on", !pad); $("tabPad").classList.toggle("on", pad);
+  $("ctPadOpts").hidden = !pad;
   $("tPad").textContent = PADS[OPT.pad];
   $("ctStatus").innerHTML = IN.connected ? `Controle conectado: <b>${IN.padType() === "ps" ? "PlayStation" : "Xbox"}</b>` : "Nenhum controle conectado. Conecte e aperte qualquer botão.";
-  let rows = "";
-  for (const n of [2, 4, 6, 8]) rows += `<tr><td>${n} cordas</td><td>${IN.KEYS[n].map(k => IN.glyph("kb", k)).join("")}</td><td>${IN.PAD[n].map(b => IN.glyph("pad", b)).join("")}</td></tr>`;
-  $("ctTable").innerHTML = `<thead><tr><th>CORDAS</th><th>teclado</th><th>controle</th></tr></thead><tbody>${rows}
-    <tr><td>constelação</td><td>${IN.glyph("kb", "Space")}</td><td>${IN.glyph("pad", 0)}</td></tr>
-    <tr><td>pausar</td><td>${IN.glyph("kb", "Escape")}</td><td>${IN.glyph("pad", 9)}</td></tr>
-    <tr><td>menus</td><td>${IN.glyph("kb", "Enter")}</td><td>${IN.glyph("pad", 12)}${IN.glyph("pad", 13)}${IN.glyph("pad", 0)}${IN.glyph("pad", 1)}</td></tr></tbody>`;
+  const row = (name, keys) => `<div class="ctl"><span>${name}</span><span class="k">${keys}</span></div>`;
+  let h = "";
+  for (const n of [2, 4, 6, 8]) h += row(`Cordas · ${n} cordas`, pad ? IN.PAD[n].map(b => gl("pad", b)).join("") : IN.KEYS[n].map(k => gl("kb", k)).join(""));
+  h += row("Constelação", pad ? gl("pad", 0) : gl("kb", "Space") + " <small>(segure nas notas longas)</small>");
+  h += row("Pausar", pad ? gl("pad", 9) : gl("kb", "Escape"));
+  h += row("Navegar nos menus", pad ? gl("pad", 12) + gl("pad", 13) + gl("pad", 0) + gl("pad", 1) : gl("kb", "↑") + gl("kb", "↓") + gl("kb", "Enter") + gl("kb", "Escape"));
+  $("ctList").innerHTML = h;
 }
 function renderPadStatus() {
   $("lpad").innerHTML = IN.connected ? `controle conectado: ${IN.padType() === "ps" ? "PlayStation" : "Xbox"}` : "nenhum controle conectado";
-}
-// novidades: historico de versoes
-function renderNews() {
-  const esc = s => s.replace(/[&<>]/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[ch]));
-  const sec = (t, l) => l && l.length ? `<h4>${t}</h4><ul>${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-  $("newsList").innerHTML = V.map((v, k) => `<details${k ? "" : " open"}><summary><b>v${v.v}</b> · ${esc(v.name)} <span>${v.date}</span></summary>
-    ${sec("Novo", v.added)}${sec("Mudou", v.changed)}${sec("Corrigido", v.fixed)}${sec("Problemas conhecidos", v.known)}</details>`).join("");
 }
 
 // ---------- carregando ----------
 const MSGS = ["Afinando as memórias...", "Ensinando o bebê a respirar...", "Escrevendo a primeira nota...", "Separando as lembranças boas das difíceis...",
   "Guardando um lugar para quem vai chegar...", "Lembrando de ligar para a mãe...", "Contando os anos que ainda não vieram...", "Pendurando estrelas no céu da infância...",
-  "Esticando as cordas do violão...", "Escondendo um filhote no portão...", "Chamando a chuva, só por garantia...", "Enchendo os balões..."];
+  "Esticando as cordas do violão...", "Escondendo um filhote no portão...", "Chamando a chuva, só por garantia...", "Enchendo os balões...", "Acendendo a lareira da casinha..."];
 let loadingMode = "cordas";
 async function startLoading(mode, cont) {
   loadingMode = mode;
@@ -827,7 +896,6 @@ async function startLoading(mode, cont) {
   let m = 0; $("lmsg").textContent = order[0];
   const iv = setInterval(() => { m = (m + 1) % order.length; $("lmsg").textContent = order[m]; }, 1500);
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  // tarefas de vdd: confere as mscs e pre-desenha os cenarios
   const tasks = [
     () => document.fonts ? document.fonts.ready : null,
     () => { A.init(); A.setVol(OPT.mus / 100, OPT.sfx / 100); },
@@ -855,5 +923,5 @@ $("nameForm").addEventListener("submit", e => {
 // ---------- comeca ----------
 layout(true); requestAnimationFrame(frame);
 // atalho pra testar pelo console, n usa no jogo
-window.__compasso = {get G() { return G; }, get P() { return P; }, parseSong};
+window.__compasso = {get G() { return G; }, get P() { return P; }, parseSong, get scene() { return scene; }, WX, startChapter, runChoices, epilogue, finishSong: () => finishSong()};
 }

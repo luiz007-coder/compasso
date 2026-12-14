@@ -1,6 +1,8 @@
-// config: troca aq o nome e os links. a versao fica no versions.js
+// config: nome, links e versao. o resto do jogo puxa daq
 window.CONFIG = {
-  devName: "SEU ESTÚDIO",   // aparece na abertura e nos creditos
-  stripeUrl: "",            // link do stripe (payment link), tipo https://buy.stripe.com/...
-  vakinhaUrl: "",           // link da vakinha, tipo https://www.vakinha.com.br/...
+  devName: "Luiz Gabriel",
+  version: "0.1",
+  versionName: "Pudim Quântico",   // nome doido da versao. troca a cada lancamento
+  supportUrl: "",                  // link pra apoiar (stripe, pix, etc). vazio = mostra "em breve"
+  bugUrl: ""                       // link do google forms pra relatar bug
 };
