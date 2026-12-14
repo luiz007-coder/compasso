@@ -1,7 +1,7 @@
 // audio: tds os sons do jogo sao gerados aq na hora, n tem arquivo nenhum.
 // qnd a trilha original ficar pronta a gnt troca as camadas daq pelos .ogg
 window.AUD = (() => {
-  let ac = null, musBus, sfxBus, verbIn, master, dist;
+  let ac = null, musBus, sfxBus, verbIn, master, dist, toneF;
   const vol = {mus: 0.7, sfx: 0.8};
   const mtof = m => 440 * 2 ** ((m - 69) / 12);
 
@@ -14,7 +14,9 @@ window.AUD = (() => {
       master.threshold.value = -14; master.ratio.value = 3;
       master.connect(ac.destination);
       musBus = ac.createGain(); sfxBus = ac.createGain();
-      musBus.connect(master); sfxBus.connect(master);
+      // tone: filtro na msc inteira. qnd vc erra mt a msc fica abafada, qnd acerta abre
+      toneF = ac.createBiquadFilter(); toneF.type = "lowpass"; toneF.frequency.value = 16000;
+      musBus.connect(toneF); toneF.connect(master); sfxBus.connect(master);
       // reverb fake: ruido q vai morrendo. se ficar mt "banheiro" diminui o 2.8
       const conv = ac.createConvolver(), len = ac.sampleRate * 2.8;
       const buf = ac.createBuffer(2, len, ac.sampleRate);
@@ -128,6 +130,8 @@ window.AUD = (() => {
     if (kind === "click") { voice(t, {freq: mtof(84), dur: 0.06, d: 0.06, gain: 0.18, type: "square", out: sfxBus});
       voice(t + 0.05, {freq: mtof(91), dur: 0.08, d: 0.08, gain: 0.14, type: "square", out: sfxBus}); }
     if (kind === "miss") voice(t, {freq: 150, dur: 0.18, d: 0.18, gain: 0.12, type: "triangle", cut: 600, out: sfxBus});
+    if (kind === "thunder") { noise(t, 1.8, 0.5, "lowpass", 180, sfxBus); noise(t + 0.05, 0.4, 0.25, "lowpass", 600, sfxBus); }
+    if (kind === "milestone") [79, 84, 88, 91].forEach((m, i) => voice(t + i * 0.06, {freq: mtof(m), dur: 0.4, d: 0.4, gain: 0.1, type: "triangle", out: sfxBus, send: 0.4}));
     if (kind === "choose") [72, 76, 79].forEach((m, i) => voice(t + i * 0.07, {freq: mtof(m + 12), dur: 0.3, d: 0.3, gain: 0.12, type: "triangle", out: sfxBus, send: 0.3}));
   }
 
@@ -230,8 +234,10 @@ window.AUD = (() => {
     }, 40);
   }
   function stopBacking() { if (seqTimer) clearInterval(seqTimer); seqTimer = null; }
+  // v de 0 (abafado) a 1 (aberto)
+  function setTone(v) { if (toneF) toneF.frequency.setTargetAtTime(700 + 15300 * v * v, ac.currentTime, 0.4); }
   function suspend() { if (ac && ac.state === "running") return ac.suspend(); }
   function resume() { if (ac && ac.state === "suspended") return ac.resume(); }
 
-  return {init, setVol, now, INST, sfx, playBacking, stopBacking, suspend, resume, get ready() { return !!ac; }};
+  return {init, setVol, now, INST, sfx, playBacking, stopBacking, suspend, resume, setTone, get ready() { return !!ac; }};
 })();

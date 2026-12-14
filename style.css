@@ -4,10 +4,14 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:#0b0820;overflow:hidden}
 body{color:var(--ink);font-family:"Pixelify Sans",monospace;font-size:16px;line-height:1.6;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
-canvas#scene{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;transition:filter .6s}
+canvas#scene{position:fixed;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;transition:filter .6s}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:5}
 .pop{position:absolute;transform:translate(-50%,-50%);font-size:18px;font-weight:600;text-shadow:2px 2px 0 #07051a;animation:pop .7s steps(7) forwards;white-space:nowrap}
 .pop.small{font-size:13px;font-weight:400}
+.pop.toast{font-size:clamp(15px,2vw,20px);animation:toast 2.6s ease-out forwards;font-family:"Press Start 2P",monospace;font-size:clamp(10px,1.4vw,14px);letter-spacing:1px}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,0) scale(.8)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-120%)}}
+/* faixa das cordas: fica colada embaixo, o cenario fica em cima. nunca um em cima do outro */
+canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated;image-rendering:crisp-edges;z-index:4}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-30%)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-160%)}}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(20px,env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(5vw,16px,env(safe-area-inset-left));transition:opacity .6s;z-index:10}
 .screen.off{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
@@ -17,21 +21,47 @@ canvas#scene{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixel
 #splash .hint{font-size:14px;color:var(--dim);opacity:0;transition:opacity 1s}
 #splash .show{opacity:1}
 #menu{justify-content:center}
-.logo{font-family:"Press Start 2P",monospace;font-weight:400;font-size:clamp(26px,6vw,56px);line-height:1.1;margin:0;text-shadow:4px 4px 0 #2a1f55,8px 8px 0 #120c2b}
-.sub{color:var(--pink);font-size:clamp(16px,2vw,20px);margin:14px 0 30px}
+/* titulo: pauta de 5 linhas atras e cada letra pulando no seu tempo, tipo nota */
+.title{position:relative;display:inline-block;align-self:flex-start;padding:18px 10px 0;margin-bottom:26px}
+.staff{position:absolute;left:-12px;right:-12px;top:14px;height:calc(clamp(26px,6.4vw,62px) + 10px);display:flex;flex-direction:column;justify-content:space-between;opacity:.35;pointer-events:none}
+.staff i{display:block;height:2px;background:linear-gradient(90deg,transparent,var(--cyan) 12%,var(--pink) 88%,transparent)}
+.logo{font-family:"Press Start 2P",monospace;font-weight:400;font-size:clamp(26px,6.4vw,62px);line-height:1.1;margin:0;display:flex;position:relative}
+.logo span{display:inline-block;color:var(--ink);text-shadow:3px 3px 0 var(--pink),6px 6px 0 #2a1f55,9px 9px 0 #120c2b;animation:hop 3.2s steps(8) infinite;animation-delay:calc(var(--i) * .16s)}
+.logo span:nth-child(odd){color:#fff6dc}
+.logo span:nth-child(3n){text-shadow:3px 3px 0 var(--cyan),6px 6px 0 #2a1f55,9px 9px 0 #120c2b}
+@keyframes hop{0%,30%,100%{transform:translateY(0)}12%{transform:translateY(-10px)}20%{transform:translateY(2px)}}
+.sub{color:var(--accent);font-size:clamp(16px,2.2vw,22px);margin:18px 0 0;letter-spacing:2px;text-shadow:2px 2px 0 #07051a}
+.sub b{color:var(--pink);font-weight:400;display:inline-block;animation:hop 1.6s steps(6) infinite}
+.sub b:last-child{color:var(--cyan);animation-delay:.8s}
 .btns{display:flex;flex-direction:column;gap:12px;width:min(320px,100%)}
 .btns.mid{margin:8px auto 0}
 .btns.wide{width:100%}
 .row{display:flex;gap:12px}
 .row .px{flex:1}
-.px{font:inherit;font-size:20px;color:var(--ink);background:var(--panel);border:0;padding:12px 16px;text-align:left;cursor:pointer;text-decoration:none;display:block;position:relative;margin:4px;box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),0 8px 0 0 #07051a}
-.px:hover,.px:focus-visible{background:#2a2150;color:var(--accent);outline:0}
-.px:hover::before,.px:focus-visible::before{content:"▶";position:absolute;left:-22px;color:var(--accent)}
+.px{font:inherit;font-size:20px;color:var(--ink);background:var(--panel);border:0;padding:12px 16px;text-align:center;cursor:pointer;text-decoration:none;display:block;position:relative;isolation:isolate;overflow:hidden;margin:4px;transition:background .15s,color .15s,text-shadow .15s;box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),0 8px 0 0 #07051a}
+/* fundo do botao: notinhas caindo devagar. no hover acende e elas caem mais rapido */
+.px::before{content:"";position:absolute;inset:0;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' shape-rendering='crispEdges'%3E%3Cg fill='%23ffffff'%3E%3Crect x='6' y='10' width='4' height='3'/%3E%3Crect x='9' y='2' width='1' height='9'/%3E%3Crect x='10' y='2' width='3' height='1'/%3E%3Crect x='40' y='38' width='4' height='3'/%3E%3Crect x='43' y='30' width='1' height='9'/%3E%3Crect x='52' y='40' width='4' height='3'/%3E%3Crect x='55' y='32' width='1' height='9'/%3E%3Crect x='43' y='30' width='13' height='1'/%3E%3Crect x='28' y='22' width='1' height='1'/%3E%3Crect x='18' y='52' width='4' height='3'/%3E%3Crect x='21' y='45' width='1' height='8'/%3E%3Crect x='58' y='12' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E") 0 0/48px 48px repeat;opacity:.09;animation:fall 6s linear infinite;pointer-events:none}
+.px::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 120%,rgba(255,207,107,.35),transparent 70%);opacity:0;transition:opacity .2s;pointer-events:none}
+@keyframes fall{to{background-position:12px 48px}}
+.px:hover,.px:focus-visible,.px.gpf{background:#2c2058;color:var(--accent);outline:0;text-shadow:0 0 8px rgba(255,207,107,.7),2px 2px 0 #07051a;box-shadow:0 -4px 0 0 var(--accent),0 4px 0 0 var(--accent),-4px 0 0 0 var(--accent),4px 0 0 0 var(--accent),0 8px 0 0 #07051a,0 0 24px 2px rgba(255,207,107,.35)}
+.px:hover::before,.px:focus-visible::before,.px.gpf::before{opacity:.3;animation-duration:1.6s}
+.px:hover::after,.px:focus-visible::after,.px.gpf::after{opacity:1}
+.px.pink:hover,.px.pink:focus-visible,.px.pink.gpf{color:var(--pink);text-shadow:0 0 8px rgba(255,122,168,.7),2px 2px 0 #07051a;box-shadow:0 -4px 0 0 var(--pink),0 4px 0 0 var(--pink),-4px 0 0 0 var(--pink),4px 0 0 0 var(--pink),0 8px 0 0 #07051a,0 0 24px 2px rgba(255,122,168,.35)}
 .px:active{transform:translateY(4px);box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge)}
 .px.gold{color:var(--accent)}
 .px.pink{color:var(--pink)}
 .px[hidden]{display:none}
-.ver{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font-size:13px;color:var(--dim)}
+.ver{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font:inherit;font-size:13px;color:var(--dim);background:none;border:0;cursor:pointer;padding:4px;text-decoration:underline dotted}
+.ver:hover,.ver:focus-visible,.ver.gpf{color:var(--accent);outline:0}
+/* novidades */
+.newsp{max-width:640px;max-height:calc(100vh - 40px);display:flex;flex-direction:column}
+#newsList{overflow-y:auto;flex:1;margin-bottom:12px;padding-right:6px}
+#newsList details{border-top:2px solid var(--edge);padding:8px 0}
+#newsList summary{cursor:pointer;font-size:17px;color:var(--accent)}
+#newsList summary span{color:var(--dim);font-size:13px;margin-left:6px}
+#newsList h4{margin:10px 0 2px;font-size:14px;font-weight:400;color:var(--pink)}
+#newsList ul{margin:0;padding-left:20px;font-size:15px}
+.diffrow{margin-top:4px}
 .msg{font-size:15px;color:var(--pink);min-height:1.6em}
 .panel{background:rgba(16,11,38,.94);max-width:560px;width:100%;padding:24px;margin:auto;max-height:100%;overflow:auto;box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge)}
 .panel.center{text-align:center}
@@ -96,7 +126,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:13px;color:var(--dim);margin-bottom:20px}
 .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
 .skip{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));font:inherit;font-size:14px;background:none;border:0;color:var(--dim);cursor:pointer}
-@media(max-width:700px){#menu{align-items:center;text-align:center}#menu .px{text-align:center}.sub{margin-bottom:24px}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){#menu{align-items:center;text-align:center}.title{align-self:center}#menu .px{text-align:center}.sub{margin-bottom:24px}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.screen,.epitext p{transition:none}.blink{animation:none}}
 /* modo de jogo: os 2 cartoes grandes */
 .modes{max-width:620px}
@@ -106,10 +136,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .modecard .md{font-size:16px;color:var(--ink);line-height:1.5}
 .modecard .mn{font-size:14px;color:var(--cyan)}
 .modecard[disabled]{opacity:.45;cursor:not-allowed}
-.modecard[disabled]:hover::before{content:none}
-/* foco qnd navega c controle ou setas */
-.px.gpf{background:#2a2150;color:var(--accent)}
-.px.gpf::before{content:"▶";position:absolute;left:-22px;color:var(--accent)}
+.modecard{text-align:left}
+/* foco qnd navega c controle ou setas (o brilho eh o msm do hover, ta la em cima) */
 .toggle.gpf,input.gpf{outline:3px solid var(--accent);outline-offset:3px}
 /* botoes de controle e teclas desenhados */
 .key,.btn{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 6px;margin:0 3px;font-size:15px;font-weight:600;background:#0f0b26;color:var(--ink);box-shadow:0 -2px 0 0 var(--edge),0 2px 0 0 var(--edge),-2px 0 0 0 var(--edge),2px 0 0 0 var(--edge),0 4px 0 0 #07051a;vertical-align:middle;font-family:"Pixelify Sans",system-ui,sans-serif}
@@ -121,11 +149,15 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .scroll{overflow-x:auto}
 .test{font-size:16px;color:var(--accent);min-height:2em}
 /* loading */
-.warn{font-size:16px;color:var(--cyan);max-width:28em;line-height:1.6}
-.padst{font-size:14px;color:var(--dim)}
+/* aviso pequenininho embaixo da barra */
+.warn{font-size:12px;color:var(--cyan);opacity:.8;max-width:30em;line-height:1.4;margin-top:-16px}
+.padst{margin-top:-20px}
+.padst{font-size:11px;color:var(--dim)}
 .mood{font-size:15px;color:var(--pink)}
 /* nomes das cordas na esquerda */
 #laneUI{position:fixed;inset:0;pointer-events:none;z-index:6}
+#laneUI .btn,#laneUI .key{min-width:20px;height:20px;font-size:12px;margin:0}
+#laneUI .btn.face{width:20px;height:20px}
 .lane{position:absolute;left:max(8px,env(safe-area-inset-left));transform:translateY(-50%);display:flex;align-items:center;gap:6px;text-shadow:2px 2px 0 #07051a}
 .lane .nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){.lane .nm{display:none}}

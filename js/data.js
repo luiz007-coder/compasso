@@ -113,11 +113,11 @@ window.DATA = (() => {
   const CHAPTERS = [
     {id: "infancia", scene: "infancia", roman: "I", name: "INFÂNCIA", ages: [0, 12], person: "crianca",
       line: "Tudo é novo. Até o chão.", approach: 1.7, lane: 2.3, fade: 1, holdMin: 2,
-      tip: "Toque a nota quando ela chegar na linha.",
+      tip: "Acerte as notas no tempo da música.",
       weights: {brincadeira: 4, familia: 3, sonhos: 2, saude: 1, musica: 1, pet: 2, amizade: 1}},
     {id: "adolescencia", scene: "adolescencia", roman: "II", name: "ADOLESCÊNCIA", ages: [13, 19], person: "jovem",
       line: "O mundo fica maior. E mais barulhento.", approach: 1.3, lane: 1.8, fade: 1, holdMin: 2,
-      tip: "Notas longas: segure até o rastro acabar.",
+      tip: "Notas longas: segure até o fim.",
       weights: {estudo: 3, amizade: 3, amor: 2, sonhos: 2, musica: 2, familia: 1, pet: 1, saude: 1}},
     {id: "adulto", scene: "adulto", roman: "III", name: "VIDA ADULTA", ages: [20, 34], person: "adulto",
       line: "Tudo ao mesmo tempo, agora.", approach: 1.1, lane: 1.55, fade: 1, holdMin: 2,

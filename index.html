@@ -12,6 +12,7 @@
 </head>
 <body>
 <canvas id="scene"></canvas>
+<canvas id="lanes" hidden></canvas>
 <div id="fx"></div>
 <div id="laneUI" hidden></div>
 
@@ -22,8 +23,12 @@
 </section>
 
 <section class="screen off" id="menu">
-  <h1 class="logo">COMPASSO</h1>
-  <div class="sub">uma vida em música</div>
+  <!-- titulo: pauta atras e as letras pulando uma de cada vez -->
+  <div class="title">
+    <div class="staff"><i></i><i></i><i></i><i></i><i></i></div>
+    <h1 class="logo" aria-label="Compasso"><span style="--i:0">C</span><span style="--i:1">O</span><span style="--i:2">M</span><span style="--i:3">P</span><span style="--i:4">A</span><span style="--i:5">S</span><span style="--i:6">S</span><span style="--i:7">O</span></h1>
+    <div class="sub"><b>♪</b> a vida em música <b>♫</b></div>
+  </div>
   <div class="btns">
     <button class="px gold" id="bContinue" hidden>CONTINUAR</button>
     <button class="px gold" data-go="modeScr">JOGAR</button>
@@ -35,23 +40,25 @@
     </div>
     <div class="msg" id="menuMsg"></div>
   </div>
-  <div class="ver" id="ver"></div>
+  <button class="ver" id="ver" title="ver novidades"></button>
 </section>
 
 <!-- escolha do modo de jogo -->
 <section class="screen off" id="modeScr">
   <div class="panel modes">
     <h2>COMO VOCÊ QUER VIVER?</h2>
-    <button class="px modecard" id="mTrilhas">
-      <span class="mt">TRILHAS <em>recomendado</em></span>
-      <span class="md">As notas correm pelas cordas da direita para a esquerda. Toque quando passarem na linha. Cada pessoa na sua vida traz uma corda nova.</span>
+    <button class="px modecard" id="mCordas">
+      <span class="mt">CORDAS <em>recomendado</em></span>
+      <span class="md">As notas correm pelas cordas lá embaixo. Aperte o botão da corda quando passarem na linha. Cada pessoa na sua vida traz uma corda nova.</span>
       <span class="mn">Melhor com controle de Xbox ou PlayStation.</span>
     </button>
-    <button class="px modecard" id="mToque">
-      <span class="mt">TOQUE <em>só PC</em></span>
-      <span class="md">As notas aparecem pela tela. Clique nelas quando o anel fechar.</span>
-      <span class="mn" id="mToqueNote">Feito para mouse.</span>
+    <button class="px modecard" id="mStars">
+      <span class="mt">CONSTELAÇÃO <em>só PC</em></span>
+      <span class="md">As notas aparecem pelo céu. Aperte ESPAÇO quando o anel fechar. Só isso.</span>
+      <span class="mn" id="mStarsNote">Só a barra de espaço.</span>
     </button>
+    <div class="opt diffrow"><span>DIFICULDADE</span><button class="toggle" id="tDiff2">RITMADO</button></div>
+    <p class="note" id="dDesc2"></p>
     <button class="px" data-go="menu">VOLTAR</button>
   </div>
 </section>
@@ -61,7 +68,8 @@
     <h2>OPÇÕES</h2>
     <div class="opt"><label for="vMus">MÚSICA</label><input type="range" id="vMus" min="0" max="100"></div>
     <div class="opt"><label for="vSfx">EFEITOS</label><input type="range" id="vSfx" min="0" max="100"></div>
-    <div class="opt"><span>RITMO</span><button class="toggle" id="tMode">NORMAL</button></div>
+    <div class="opt"><span>DIFICULDADE</span><button class="toggle" id="tDiff">RITMADO</button></div>
+    <p class="note" id="dDesc"></p>
     <div class="opt"><span>TELA CHEIA</span><button class="toggle" id="tFull" aria-pressed="false">NÃO</button></div>
     <div class="opt"><span>PIXELS</span><button class="toggle" id="tScale">MÉDIO</button></div>
     <div class="opt"><span>CONTROLES</span><button class="toggle" id="bControls">VER</button></div>
@@ -83,11 +91,20 @@
   </div>
 </section>
 
+<!-- novidades: o historico das versoes, vem do versions.js -->
+<section class="screen off" id="news">
+  <div class="panel newsp">
+    <h2>NOVIDADES</h2>
+    <div class="scroll" id="newsList"></div>
+    <button class="px" data-go="menu">VOLTAR</button>
+  </div>
+</section>
+
 <section class="screen off" id="about">
   <div class="panel">
     <h2>SOBRE</h2>
     <p>Compasso é uma vida inteira contada em música. Cada nota é um momento: uma bola, um amigo, um amor, uma conta para pagar.</p>
-    <p>Cada pessoa que entra na sua vida traz um instrumento para a música, e no modo Trilhas, uma corda nova. Quem vai embora leva o seu. A trilha de cada fase muda conforme as suas escolhas.</p>
+    <p>Cada pessoa que entra na sua vida traz um instrumento para a música, e no modo Cordas, uma corda nova. Quem vai embora leva o seu. A trilha de cada fase muda conforme as suas escolhas.</p>
     <p>Não existe game over. Só a vida que você viveu.</p>
     <p id="credits"></p>
     <button class="px" data-go="menu">VOLTAR</button>
@@ -97,10 +114,10 @@
 <section class="screen off" id="loading">
   <canvas id="bounce" width="12" height="12"></canvas>
   <div id="lmsg"></div>
-  <div class="warn" id="lwarn" hidden>É recomendado jogar com um controle de Xbox ou PlayStation.<br>No teclado também dá, mas é mais difícil.</div>
-  <div class="padst" id="lpad" hidden></div>
   <div class="bar"><i id="lbar"></i></div>
   <div id="lpct">0%</div>
+  <div class="warn" id="lwarn" hidden>recomendado jogar com controle (Xbox ou PlayStation). no teclado também dá.</div>
+  <div class="padst" id="lpad" hidden></div>
 </section>
 
 <section class="screen off" id="nameScr">
@@ -186,6 +203,7 @@
 </section>
 
 <script src="js/config.js"></script>
+<script src="js/versions.js"></script>
 <script src="js/input.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/art.js"></script>
