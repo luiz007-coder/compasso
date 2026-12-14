@@ -794,7 +794,7 @@ const VER = "v" + C.version + " · " + C.versionName;
 $("sDev").textContent = C.devName + " apresenta";
 $("ver").textContent = VER;
 // ---------- logo do menu ----------
-// fonte de bloco grossa feita na mao (traco de 2). cada letra balanca um pouquinho, tipo nota subindo e descendo na pauta
+// fonte de bloco grossa feita na mao (traco de 2). parado, reto, mesma cor dos botoes. so passa um brilho de vez em qnd
 const LOGO_F = {
   C: [".####.", "##..##", "##....", "##....", "##....", "##..##", ".####."],
   O: [".####.", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."],
@@ -803,34 +803,34 @@ const LOGO_F = {
   A: [".####.", "##..##", "##..##", "######", "##..##", "##..##", "##..##"],
   S: [".#####", "##....", "##....", ".####.", "....##", "....##", "#####."]
 };
-const LB = 4, LDEP = 4, LBOB = 3;   // tamanho do bloco, profundidade do 3d, qnt a letra sobe
+const LB = 4, LDEP = 4, LBOB = 0;   // tamanho do bloco, profundidade do 3d, (bob 0 = sem balanco)
 const LWORD = "COMPASSO", lcvs = $("logo"), lgx = lcvs.getContext("2d");
 const LXS = []; { let x = 1; for (const ch of LWORD) { LXS.push(x); x += (LOGO_F[ch][0].length + 1) * LB; } lcvs.width = x - LB + LDEP + 1; }
 lcvs.height = 7 * LB + LDEP + LBOB * 2 + 2;
 let logoT = 0;
 function drawLogo(t) {
-  if (t - logoT < 66) return; logoT = t;   // 15fps ja ta bom, eh pixel msm
+  if (t - logoT < 66) return; logoT = t;
   const c = lgx; c.clearRect(0, 0, lcvs.width, lcvs.height);
-  const faces = ["#fff6dc", "#f4ecd8"], sides = ["#ff6b9a", "#7ad8ff"];
+  // brilho: uma faixa diagonal q atravessa o titulo a cada 6s
+  const sw = ((t / 1000) % 6) / 1.2 * lcvs.width - 20;
   [...LWORD].forEach((ch, i) => {
-    const g = LOGO_F[ch], w = g[0].length, ox = LXS[i], oy = 1 + LBOB + Math.round(Math.sin(t / 420 - i * 0.7) * LBOB);
+    const g = LOGO_F[ch], w = g[0].length, ox = LXS[i], oy = 1;
     const on = (x, y) => y >= 0 && y < 7 && g[y][x] === "#";
-    // 1. profundidade: empilha copias escuras pra baixo/direita. a primeira camada eh colorida
+    // profundidade com as cores da borda dos botoes
     for (let d = LDEP; d >= 1; d--) {
-      c.fillStyle = d === 1 ? sides[i % 2] : d === 2 ? "#5a3f9a" : "#2a1f55";
+      c.fillStyle = d === 1 ? "#5a4a96" : d === 2 ? "#3b2f6b" : "#1c1540";
       for (let y = 0; y < 7; y++) for (let x = 0; x < w; x++) if (on(x, y)) c.fillRect(ox + x * LB + d, oy + y * LB + d, LB, LB);
     }
-    // 2. frente com brilho na borda de cima e sombrinha na de baixo
     for (let y = 0; y < 7; y++) for (let x = 0; x < w; x++) if (on(x, y)) {
-      const X = ox + x * LB, Y = oy + y * LB;
-      c.fillStyle = faces[i % 2]; c.fillRect(X, Y, LB, LB);
-      if (!on(x, y - 1)) { c.fillStyle = "#ffffff"; c.fillRect(X, Y, LB, 1); }
-      if (!on(x, y + 1)) { c.fillStyle = "#d9c8a4"; c.fillRect(X, Y + LB - 1, LB, 1); }
+      const X = ox + x * LB, Y = oy + y * LB, k = X + Y * 0.6 - sw;
+      c.fillStyle = k > 0 && k < 10 ? "#fffbea" : "#f4ecd8"; c.fillRect(X, Y, LB, LB);
+      if (!on(x, y - 1)) { c.fillStyle = "#fffbea"; c.fillRect(X, Y, LB, 1); }
+      if (!on(x, y + 1)) { c.fillStyle = "#cbbd9c"; c.fillRect(X, Y + LB - 1, LB, 1); }
     }
   });
 }
 
-$("sn1").src = R.iconURL("nota", "#ff6b9a", 2); $("sn2").src = R.iconURL("nota", "#7ad8ff", 2);  // notinha pixelada do lado do subtitulo
+$("sn1").src = R.iconURL("nota", "#ffcf6b", 2);  // notinha pixelada do lado do subtitulo
 $("iSupport").src = R.iconURL("cifrao", null, 4); $("iBug").src = R.iconURL("inseto", null, 4);
 const splashT = [setTimeout(() => $("sDev").classList.add("show"), 400), setTimeout(() => $("sQuote").classList.add("show"), 2200), setTimeout(() => $("sHint").classList.add("show"), 4600)];
 let splashDone = false;

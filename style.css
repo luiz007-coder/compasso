@@ -22,13 +22,12 @@ canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated
 #splash .show{opacity:1}
 #menu{justify-content:center}
 /* titulo: pauta de 5 linhas atras e cada letra pulando no seu tempo, tipo nota */
-.title{position:relative;display:inline-flex;flex-direction:column;align-items:center;align-self:flex-start;margin-bottom:22px}
+.title{position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;align-self:flex-start;margin-bottom:22px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #logo{width:clamp(290px,46vw,620px);image-rendering:pixelated;display:block}
-.sub{color:var(--accent);font-size:clamp(15px,2vw,21px);letter-spacing:3px;margin-top:2px;text-shadow:2px 2px 0 #07051a}
-.sub{display:flex;align-items:center;gap:10px}
-.sub img{width:24px;height:24px;image-rendering:pixelated;animation:hop 1.6s steps(6) infinite}
-.sub img:last-child{animation-delay:.8s}
+.sub{color:var(--accent);font-size:clamp(15px,2vw,21px);letter-spacing:1px;margin:6px 0 0 4px;text-shadow:2px 2px 0 #07051a}
+.sub{display:flex;align-items:center;gap:8px}
+.sub img{width:24px;height:24px;image-rendering:pixelated}
 @keyframes hop{0%,30%,100%{transform:translateY(0)}12%{transform:translateY(-10px)}20%{transform:translateY(2px)}}
 .btns{display:flex;flex-direction:column;gap:12px;width:min(320px,100%)}
 .btns.mid{margin:8px auto 0}
@@ -150,7 +149,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:13px;color:var(--dim);margin-bottom:20px}
 .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
 .skip{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));font:inherit;font-size:14px;background:none;border:0;color:var(--dim);cursor:pointer}
-@media(max-width:700px){#menu{align-items:center;text-align:center}.title{align-self:center}#menu .px{text-align:center}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){#menu{align-items:center;text-align:center}.title{align-self:center;align-items:center}#menu .px{text-align:center}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.screen,.epitext p{transition:none}.blink{animation:none}}
 /* modo de jogo: os 2 cartoes grandes */
 .modes{max-width:620px}
