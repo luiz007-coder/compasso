@@ -684,6 +684,7 @@ function frame(t) {
   if (P && (current === "hud" || current === "pause")) { updateSong(); P.lanes ? drawLanes() : drawStars(); }
   drawFloaters(dt);
   if (current === "loading") drawBounce(t);
+  if (current === "menu") drawLogo(t);
   // notinhas do fundo dos botoes: uma posicao so pra td botao, sempre andando
   np = (np + dt * 14) % 48; npT += dt;
   if (npT > 0.05) { npT = 0; rootStyle.setProperty("--np", Math.floor(np / 2) * 2 + "px"); }
@@ -792,6 +793,43 @@ $("bMenu2").addEventListener("click", () => { A.stopBacking(); epiFloat = false;
 const VER = "v" + C.version + " · " + C.versionName;
 $("sDev").textContent = C.devName + " apresenta";
 $("ver").textContent = VER;
+// ---------- logo do menu ----------
+// fonte de bloco grossa feita na mao (traco de 2). cada letra balanca um pouquinho, tipo nota subindo e descendo na pauta
+const LOGO_F = {
+  C: [".####.", "##..##", "##....", "##....", "##....", "##..##", ".####."],
+  O: [".####.", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."],
+  M: ["##...##", "###.###", "##.#.##", "##.#.##", "##...##", "##...##", "##...##"],
+  P: ["#####.", "##..##", "##..##", "#####.", "##....", "##....", "##...."],
+  A: [".####.", "##..##", "##..##", "######", "##..##", "##..##", "##..##"],
+  S: [".#####", "##....", "##....", ".####.", "....##", "....##", "#####."]
+};
+const LB = 4, LDEP = 4, LBOB = 3;   // tamanho do bloco, profundidade do 3d, qnt a letra sobe
+const LWORD = "COMPASSO", lcvs = $("logo"), lgx = lcvs.getContext("2d");
+const LXS = []; { let x = 1; for (const ch of LWORD) { LXS.push(x); x += (LOGO_F[ch][0].length + 1) * LB; } lcvs.width = x - LB + LDEP + 1; }
+lcvs.height = 7 * LB + LDEP + LBOB * 2 + 2;
+let logoT = 0;
+function drawLogo(t) {
+  if (t - logoT < 66) return; logoT = t;   // 15fps ja ta bom, eh pixel msm
+  const c = lgx; c.clearRect(0, 0, lcvs.width, lcvs.height);
+  const faces = ["#fff6dc", "#f4ecd8"], sides = ["#ff6b9a", "#7ad8ff"];
+  [...LWORD].forEach((ch, i) => {
+    const g = LOGO_F[ch], w = g[0].length, ox = LXS[i], oy = 1 + LBOB + Math.round(Math.sin(t / 420 - i * 0.7) * LBOB);
+    const on = (x, y) => y >= 0 && y < 7 && g[y][x] === "#";
+    // 1. profundidade: empilha copias escuras pra baixo/direita. a primeira camada eh colorida
+    for (let d = LDEP; d >= 1; d--) {
+      c.fillStyle = d === 1 ? sides[i % 2] : d === 2 ? "#5a3f9a" : "#2a1f55";
+      for (let y = 0; y < 7; y++) for (let x = 0; x < w; x++) if (on(x, y)) c.fillRect(ox + x * LB + d, oy + y * LB + d, LB, LB);
+    }
+    // 2. frente com brilho na borda de cima e sombrinha na de baixo
+    for (let y = 0; y < 7; y++) for (let x = 0; x < w; x++) if (on(x, y)) {
+      const X = ox + x * LB, Y = oy + y * LB;
+      c.fillStyle = faces[i % 2]; c.fillRect(X, Y, LB, LB);
+      if (!on(x, y - 1)) { c.fillStyle = "#ffffff"; c.fillRect(X, Y, LB, 1); }
+      if (!on(x, y + 1)) { c.fillStyle = "#d9c8a4"; c.fillRect(X, Y + LB - 1, LB, 1); }
+    }
+  });
+}
+
 $("iSupport").src = R.iconURL("cifrao", null, 4); $("iBug").src = R.iconURL("inseto", null, 4);
 const splashT = [setTimeout(() => $("sDev").classList.add("show"), 400), setTimeout(() => $("sQuote").classList.add("show"), 2200), setTimeout(() => $("sHint").classList.add("show"), 4600)];
 let splashDone = false;

@@ -23,11 +23,11 @@
 </section>
 
 <section class="screen off" id="menu">
-  <!-- titulo: compasso cortado no meio por um risco, e o subtitulo mora dentro do corte -->
+  <!-- titulo: letra de bloco em pixel com profundidade, desenhada no canvas (game.js -> drawLogo) -->
   <div class="title">
-    <h1 class="logo top" aria-label="Compasso: a vida em música"><span>C</span><span>O</span><span>M</span><span>P</span><span>A</span><span>S</span><span>S</span><span>O</span></h1>
-    <div class="cut"><i></i><span class="sub">a vida em música</span><i></i></div>
-    <div class="logo bot" aria-hidden="true"><span>C</span><span>O</span><span>M</span><span>P</span><span>A</span><span>S</span><span>S</span><span>O</span></div>
+    <h1 class="sr">Compasso</h1>
+    <canvas id="logo"></canvas>
+    <div class="sub"><b>♪</b> a vida em música <b>♫</b></div>
   </div>
   <div class="btns">
     <button class="px gold" id="bContinue" hidden>CONTINUAR</button>
