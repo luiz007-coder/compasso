@@ -196,8 +196,14 @@ window.ART = (() => {
       const r = Math.max(step * 0.75, h * (0.28 + 0.3 * mid + rnd() * 0.08)), cx = w * 0.19 + k * step, cy = base - r * 0.55;
       for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) set(Math.round(cx + x), Math.round(cy + y));
     }
-    for (let y = Math.round(base - h * 0.22); y <= base; y++) for (let x = Math.round(w * 0.1); x < w * 0.9; x++) set(x, y);
+    for (let y = Math.round(base - h * 0.22); y <= base; y++) for (let x = Math.round(w * 0.16); x < w * 0.84; x++) set(x, y);
     const Mk = (x, y) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x];
+    // arredonda os cantos: tira o pixel de quina umas vezes, senao a base fica parecendo caixa
+    for (let it = 0; it < 4; it++) {
+      const kill = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (Mk(x, y) && (!Mk(x - 1, y) || !Mk(x + 1, y)) && (!Mk(x, y - 1) || !Mk(x, y + 1))) kill.push(y * w + x);
+      kill.forEach(i => m[i] = 0);
+    }
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (Mk(x, y)) {
       let col = pal.col;
       if (!Mk(x, y + 2) || y >= base - 1) col = pal.sh;
