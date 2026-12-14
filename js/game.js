@@ -65,7 +65,7 @@ function rebuild() {
   const scD = Math.max(2, Math.round(Math.min(innerWidth, h * 1.6) * dpr / (base * 80))), sc = scD / dpr;
   W = Math.ceil(innerWidth / sc); H = Math.ceil(h / sc);
   cv.width = W; cv.height = H; cv.style.width = W * sc + "px"; cv.style.height = H * sc + "px"; cx.imageSmoothingEnabled = false;
-  const nD = Math.max(2, Math.round(scD * 0.55)), ns = nD / dpr;
+  const nD = Math.max(2, Math.round(scD * 0.42)), ns = nD / dpr;
   NW = Math.ceil(innerWidth / ns); NH = Math.ceil(h / ns);
   ncv.width = NW; ncv.height = NH; ncv.style.width = NW * ns + "px"; ncv.style.height = NH * ns + "px"; ox.imageSmoothingEnabled = false;
   const old = scene;
@@ -412,7 +412,7 @@ function drawStars() {
     if (n.st === 0) next = n;
     const pre = Math.max(0, n.t - t), appear = Math.min(1, (t - (n.t - P.approach)) / 0.2);
     const alpha = appear * (n.st === 1 ? 1 : fade);
-    R.disc(ox, X, Y, 8, "#07051a", 0.55 * alpha);
+    R.disc(ox, X, Y, 9, "#07051a", 0.6 * alpha);
     if (n.hold) R.ring(ox, X, Y, 10, cat.col, alpha * 0.9);
     if (n.st === 1) {
       R.arc(ox, X, Y, 12, Math.min(1, (t - n.t) / (n.end - n.t)), cat.col);

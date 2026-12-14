@@ -81,9 +81,10 @@ window.ART = (() => {
   const boxCache = {};
   function iconBox(name) {
     if (boxCache[name]) return boxCache[name];
-    const rows = ICONS[name] || ICONS.nota; let x0 = 12, x1 = -1, y0 = 12, y1 = -1;
-    rows.forEach((r, y) => { for (let x = 0; x < 12; x++) if (r[x] && r[x] !== ".") { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } });
-    return (boxCache[name] = {cx: (x0 + x1 + 1) / 2, cy: (y0 + y1 + 1) / 2});
+    // centro pelo "peso" do desenho (media dos pixels), n pela caixa. a casa tem chamine e a caixa puxava ela pro lado
+    const rows = ICONS[name] || ICONS.nota; let sx = 0, sy = 0, n = 0;
+    rows.forEach((r, y) => { for (let x = 0; x < 12; x++) if (r[x] && r[x] !== ".") { sx += x + 0.5; sy += y + 0.5; n++; } });
+    return (boxCache[name] = {cx: Math.round(sx / n * 2) / 2, cy: Math.round(sy / n * 2) / 2});
   }
   function iconC(c, name, X, Y, col, alpha = 1, gray = false, size = 12) {
     const b = iconBox(name), k = size / 12;
@@ -335,6 +336,9 @@ window.ART = (() => {
         for (let wy = by + 3; wy < wEnd; wy += 4) for (let i = 2; i < b.d; i += 2) { cm.fillStyle = shade(side, 0.8); cm.fillRect(b.x + b.bw - 1 + i, wy - i, 1, 2); }
       }
       if (S.city.road) {
+        // embaixo da rua eh chao, n predio (antes aparecia o pe dos predios em faixa lisa)
+        cm.fillStyle = S.hills[1]; cm.fillRect(0, base + 8, LW, H - base - 8);
+        cm.fillStyle = "#2a2d3a"; cm.fillRect(0, base + 8, LW, 1);
         cm.fillStyle = "#1a1c26"; cm.fillRect(0, base, LW, 8);
         cm.fillStyle = "#2a2d3a"; cm.fillRect(0, base, LW, 1);
         cm.fillStyle = "#6a6a5a"; for (let rx = 0; rx < LW; rx += 8) cm.fillRect(rx, base + 4, 4, 1);
