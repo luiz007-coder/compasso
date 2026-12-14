@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Compasso</title>
+<meta name="claude:search" content="Compasso é um jogo musical em pixel art sobre uma vida inteira, da infância à velhice. O jogador toca notas que são momentos da vida, faz escolhas entre as fases, e os instrumentos da música mudam conforme as pessoas que entram e saem da história. No fim, uma narrativa conta a vida que foi jogada. Lembra um jogo de ritmo calmo misturado com uma história de escolhas.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="fx"></div>
+
+<section class="screen" id="splash" role="button" aria-label="Pular abertura">
+  <div class="dev" id="sDev"></div>
+  <div class="quote" id="sQuote">Toda vida é uma música.<br>Algumas notas a gente só escuta depois.</div>
+  <div class="hint" id="sHint">clique para continuar</div>
+</section>
+
+<section class="screen off" id="menu">
+  <h1 class="logo">COMPASSO</h1>
+  <div class="sub">uma vida em música</div>
+  <div class="btns">
+    <button class="px gold" id="bContinue" hidden>CONTINUAR</button>
+    <button class="px gold" data-go="play">JOGAR</button>
+    <button class="px" data-go="options">OPÇÕES</button>
+    <button class="px" data-go="about">SOBRE</button>
+    <div class="row">
+      <a class="px pink" id="bStripe" href="#" target="_blank" rel="noopener">APOIE</a>
+      <a class="px pink" id="bVakinha" href="#" target="_blank" rel="noopener">VAKINHA</a>
+    </div>
+    <div class="msg" id="menuMsg"></div>
+  </div>
+  <div class="ver" id="ver"></div>
+</section>
+
+<section class="screen off" id="options">
+  <div class="panel">
+    <h2>OPÇÕES</h2>
+    <div class="opt"><label for="vMus">MÚSICA</label><input type="range" id="vMus" min="0" max="100"></div>
+    <div class="opt"><label for="vSfx">EFEITOS</label><input type="range" id="vSfx" min="0" max="100"></div>
+    <div class="opt"><span>RITMO</span><button class="toggle" id="tMode">NORMAL</button></div>
+    <div class="opt"><span>TELA CHEIA</span><button class="toggle" id="tFull" aria-pressed="false">NÃO</button></div>
+    <div class="opt"><span>PIXELS</span><button class="toggle" id="tScale">MÉDIO</button></div>
+    <p class="note">No ritmo CALMO, as notas demoram mais para chegar e a margem de acerto é maior.</p>
+    <button class="px" data-go="back">VOLTAR</button>
+  </div>
+</section>
+
+<section class="screen off" id="about">
+  <div class="panel">
+    <h2>SOBRE</h2>
+    <p>Compasso é uma vida inteira contada em música. Cada nota é um momento: uma bola, um amigo, um amor, uma conta para pagar.</p>
+    <p>Toque nas notas quando o anel encostar nelas, ou aperte ESPAÇO. Notas longas precisam ser seguradas. Cada pessoa que entra na sua vida traz um instrumento para a música. Quem vai embora leva o seu.</p>
+    <p>Não existe game over. Só a vida que você viveu.</p>
+    <p id="credits"></p>
+    <button class="px" data-go="menu">VOLTAR</button>
+  </div>
+</section>
+
+<section class="screen off" id="loading">
+  <canvas id="bounce" width="12" height="12"></canvas>
+  <div id="lmsg"></div>
+  <div class="bar"><i id="lbar"></i></div>
+  <div id="lpct">0%</div>
+</section>
+
+<section class="screen off" id="nameScr">
+  <div class="panel center">
+    <h2>ANTES DE NASCER</h2>
+    <p>Como vão te chamar?</p>
+    <form id="nameForm">
+      <input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false" placeholder="seu nome">
+      <button class="px gold" type="submit">NASCER</button>
+    </form>
+  </div>
+</section>
+
+<section class="screen off" id="card">
+  <div class="age" id="cAge"></div>
+  <div class="big" id="cName"></div>
+  <div class="line" id="cLine"></div>
+  <div class="tip" id="cTip"></div>
+  <div class="hint blink" id="cHint">clique para começar</div>
+</section>
+
+<section class="screen off" id="hud">
+  <div class="hudbar">
+    <div><span id="hChap"></span> <span class="dim" id="hAge"></span></div>
+    <div class="right"><span id="hAcc">100%</span> <span class="dim" id="hCombo"></span>
+      <button class="pausebtn" id="bPause" aria-label="Pausar">II</button></div>
+  </div>
+  <div class="prog"><i id="hProg"></i></div>
+  <div class="band" id="hBand"></div>
+</section>
+
+<section class="screen off" id="pause">
+  <div class="panel center">
+    <h2>PAUSA</h2>
+    <div class="btns mid">
+      <button class="px gold" id="bResume">CONTINUAR</button>
+      <button class="px" id="bPauseOpt">OPÇÕES</button>
+      <button class="px" id="bQuit">SAIR PARA O MENU</button>
+    </div>
+    <p class="note">Seu progresso fica salvo no início de cada fase.</p>
+  </div>
+</section>
+
+<section class="screen off" id="results">
+  <div class="panel center">
+    <h2 id="rTitle"></h2>
+    <div class="score" id="rScore"></div>
+    <div class="grid4" id="rGrid"></div>
+    <div class="cats" id="rCats"></div>
+    <button class="px gold" id="bNext">CONTINUAR</button>
+  </div>
+</section>
+
+<section class="screen off" id="choice">
+  <div class="panel choicep">
+    <div class="age" id="chAge"></div>
+    <p class="story" id="chText"></p>
+    <div class="btns wide" id="chOpts"></div>
+  </div>
+</section>
+
+<section class="screen off" id="epi">
+  <div class="epiwrap">
+    <div class="epitop" id="eTop"></div>
+    <div class="epitext" id="eText"></div>
+    <div class="epiend" id="eEnd" hidden>
+      <div class="stone">
+        <div class="rip" id="eName"></div>
+        <div class="dates" id="eDates"></div>
+        <div class="epitaph" id="eEpitaph"></div>
+      </div>
+      <div class="score-title">A PARTITURA DA SUA VIDA</div>
+      <canvas id="sheet"></canvas>
+      <div class="legend" id="eLegend"></div>
+      <div class="btns mid">
+        <button class="px gold" id="bAgain">VIVER DE NOVO</button>
+        <button class="px" id="bMenu2">MENU</button>
+      </div>
+    </div>
+    <button class="skip" id="bSkip">pular ›</button>
+  </div>
+</section>
+
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
