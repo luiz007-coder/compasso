@@ -8,6 +8,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const OPT = {mus: 70, sfx: 80, scale: 1, diff: 1, pad: 0, wx: 1, txt: 1, rum: 1, cam: 1};
 try { Object.assign(OPT, JSON.parse(localStorage.getItem("compasso_opts") || "{}")); } catch (e) {}
 if (OPT.diff == null || OPT.diff > 3) OPT.diff = 1;
+IN.setHard(OPT.diff >= 2);
 const saveOpt = () => { try { localStorage.setItem("compasso_opts", JSON.stringify(OPT)); } catch (e) {} };
 const loadGame = () => { try { return JSON.parse(localStorage.getItem("compasso_save") || "null"); } catch (e) { return null; } };
 const saveGame = g => { try { g ? localStorage.setItem("compasso_save", JSON.stringify(g)) : localStorage.removeItem("compasso_save"); } catch (e) {} };
@@ -42,9 +43,8 @@ function layout(force) {
   const on = !!(P && P.lanes && ["hud", "pause", "results"].includes(current));
   if (on) {
     LH = P.n * LGAP + LPAD * 2;
-    // a faixa ocupa uns 36% da altura. se ficar grande/pequena dms mexe no 0.36
-    LS = clamp(Math.floor(innerHeight * 0.36 / LH), 2, 4);
-    if (innerWidth < 700) LS = Math.min(LS, 3);
+    // escala fixa 2 (3 so em tela mt alta). antes crescia dms e as notas ficavam gigantes
+    LS = innerHeight >= 1100 && LH * 3 < innerHeight * 0.4 ? 3 : 2;
     LW = Math.ceil(innerWidth / LS); bandPx = LH * LS;
   } else bandPx = 0;
   const key = [on, bandPx, innerWidth, innerHeight, OPT.scale].join();
@@ -204,7 +204,7 @@ function startChapter(i) {
   $("cAge").textContent = "CAPÍTULO " + ch.roman + " · " + ch.ages[0] + " A " + endAge + " ANOS";
   $("cName").textContent = ch.name;
   $("cLine").textContent = ch.line;
-  $("cMood").textContent = "trilha: " + song.mood + " · " + DIFFS[OPT.diff].name.toLowerCase();
+  $("cMood").textContent = DIFFS[OPT.diff].name.toLowerCase();
   $("cTip").textContent = (G.mode === "cordas" ? "Aperte o botão da corda quando a nota passar na linha. Hoje são " + laneCount(L) + " cordas. "
     : "Aperte ESPAÇO quando o anel fechar na nota. ") + ch.tip;
   setCardHint();
@@ -232,7 +232,8 @@ function beginSong() {
 const songTime = () => A.now() - P.t0;
 
 // geometria das cordas, no canvas da faixa
-const lgeo = () => ({hitX: Math.max(34, Math.round(LW * 0.16)), ly: k => LPAD + k * LGAP + LGAP / 2});
+const lgeo = () => ({hitX: Math.ceil(70 / LS) + 10,  // so o espaco do botao+icone, sem buraco
+  ly: k => LPAD + k * LGAP + LGAP / 2});
 const LANE_EXTRA = ["#9b93b8", "#7a8ab8", "#8ab8a8", "#b8a88a", "#a88ab8", "#8aa8b8"];
 function laneInfo(k) {
   const key = P.laneKeys[k];
@@ -462,8 +463,8 @@ function finishSong() {
     .map(([l, v, col]) => `<div style="color:${col}"><b>${v}</b>${l}</div>`).join("");
   const per = {};
   P.notes.forEach(n => { const o = per[n.cat] || (per[n.cat] = [0, 0]); o[1]++; if (n.res !== "miss") o[0]++; });
-  $("rCats").innerHTML = Object.entries(per).map(([k, [h, t]]) => `<span style="color:${D.CATS[k].col}">${D.CATS[k].label} ${h}/${t}</span>`).join("") +
-    `<span>maior sequência ×${P.maxCombo}</span>`;
+  $("rCats").innerHTML = Object.entries(per).map(([k, [h, t]]) => `<span style="color:${D.CATS[k].col}" title="${D.CATS[k].label}"><img src="${R.iconURL(D.CATS[k].icon, D.CATS[k].col, 2)}" alt="${D.CATS[k].label}">${h}/${t}</span>`).join("") +
+    `<span class="seq">maior sequência ×${P.maxCombo}</span>`;
   setTimeout(() => show("results"), 400);
 }
 
@@ -792,7 +793,6 @@ $("bMenu2").addEventListener("click", () => { A.stopBacking(); epiFloat = false;
 const VER = "v" + C.version + " · " + C.versionName;
 $("sDev").textContent = C.devName + " apresenta";
 $("ver").textContent = VER;
-$("credits").textContent = "Criado por " + C.devName + ". Música gerada pelo próprio jogo. " + VER + ".";
 $("iSupport").src = R.iconURL("cifrao", null, 4); $("iBug").src = R.iconURL("inseto", null, 4);
 const splashT = [setTimeout(() => $("sDev").classList.add("show"), 400), setTimeout(() => $("sQuote").classList.add("show"), 2200), setTimeout(() => $("sHint").classList.add("show"), 4600)];
 let splashDone = false;
@@ -842,7 +842,7 @@ function renderDiff() {
   ["tDiff", "tDiff2"].forEach(id => { $(id).textContent = d.name; });
   ["dDesc", "dDesc2"].forEach(id => { $(id).textContent = d.desc; });
 }
-function cycleDiff() { OPT.diff = (OPT.diff + 1) % DIFFS.length; A.sfx("click"); saveOpt(); renderDiff(); }
+function cycleDiff() { OPT.diff = (OPT.diff + 1) % DIFFS.length; IN.setHard(OPT.diff >= 2); A.sfx("click"); saveOpt(); renderDiff(); }
 // liga/desliga generico (SIM/NAO)
 function toggle(id, key, after) {
   const el = $(id), paint = () => { el.textContent = OPT[key] ? "SIM" : "NÃO"; el.setAttribute("aria-pressed", !!OPT[key]); };
@@ -872,7 +872,13 @@ function renderControls() {
   $("ctStatus").innerHTML = IN.connected ? `Controle conectado: <b>${IN.padType() === "ps" ? "PlayStation" : "Xbox"}</b>` : "Nenhum controle conectado. Conecte e aperte qualquer botão.";
   const row = (name, keys) => `<div class="ctl"><span>${name}</span><span class="k">${keys}</span></div>`;
   let h = "";
-  for (const n of [2, 4, 6, 8]) h += row(`Cordas · ${n} cordas`, pad ? IN.PAD[n].map(b => gl("pad", b)).join("") : IN.KEYS[n].map(k => gl("kb", k)).join(""));
+  if (pad) {
+    // no controle muda pela dificuldade: facil so gatilho, dificil gatilho + botao
+    const was = DIFFS[OPT.diff] && OPT.diff >= 2;
+    IN.setHard(false); h += row("Cordas · Calmo e Ritmado", IN.PAD[4].map(b => gl("pad", b)).join(""));
+    IN.setHard(true); h += row("Cordas · Intenso e Fortíssimo", IN.PAD[8].map(b => gl("pad", b)).join(""));
+    IN.setHard(was);
+  } else for (const n of [2, 4, 6, 8]) h += row(`Cordas · ${n} cordas`, IN.KEYS[n].map(k => gl("kb", k)).join(""));
   h += row("Constelação", pad ? gl("pad", 0) : gl("kb", "Space") + " <small>(segure nas notas longas)</small>");
   h += row("Pausar", pad ? gl("pad", 9) : gl("kb", "Escape"));
   h += row("Navegar nos menus", pad ? gl("pad", 12) + gl("pad", 13) + gl("pad", 0) + gl("pad", 1) : gl("kb", "↑") + gl("kb", "↓") + gl("kb", "Enter") + gl("kb", "Escape"));

@@ -4,15 +4,23 @@
 // botoes: 0 A/✕  1 B/○  2 X/□  3 Y/△  4 LB/L1  5 RB/R1  6 LT/L2  7 RT/R2  9 start  12-15 direcional
 window.INPUT = (() => {
   // cordas de cima pra baixo, a chave eh qnts cordas tem. no jogo so vale botao, nada de direcional/analogico
-  const PAD = {
-    2: [1, 0],
-    3: [3, 1, 0],
-    4: [3, 2, 1, 0],
-    5: [4, 3, 2, 1, 0],
-    6: [4, 5, 3, 2, 1, 0],
-    7: [6, 4, 5, 3, 2, 1, 0],
-    8: [6, 7, 4, 5, 3, 2, 1, 0]
+  // calmo/ritmado = so os gatilhos (LT LB RB RT). intenso pra frente = gatilhos + botoes
+  const PAD_SOFT = {
+    2: [4, 5],
+    3: [4, 5, 7],
+    4: [6, 4, 5, 7]
   };
+  const PAD_HARD = {
+    2: [4, 5],
+    3: [4, 5, 0],
+    4: [4, 5, 1, 0],
+    5: [6, 4, 5, 7, 0],
+    6: [6, 4, 5, 7, 1, 0],
+    7: [6, 4, 5, 7, 3, 1, 0],
+    8: [6, 4, 5, 7, 3, 2, 1, 0]
+  };
+  let hard = false;
+  const PAD = new Proxy({}, {get: (_, n) => (hard ? PAD_HARD : PAD_SOFT)[n] || PAD_HARD[n]});
   const KEYS = {
     2: ["KeyF", "KeyJ"],
     3: ["KeyD", "KeyF", "KeyJ"],
@@ -71,6 +79,6 @@ window.INPUT = (() => {
   addEventListener("pointerdown", () => useDevice("kb"), true);
   addEventListener("gamepadconnected", () => poll());
 
-  return {KEYS, PAD, poll, glyph, laneGlyph, setPref, padType, on: (k, f) => listeners[k].push(f),
+  return {KEYS, PAD, poll, setHard: v => { hard = !!v; }, glyph, laneGlyph, setPref, padType, on: (k, f) => listeners[k].push(f),
     get device() { return lastDevice; }, get connected() { return !!detected; }};
 })();

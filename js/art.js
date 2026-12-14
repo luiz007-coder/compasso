@@ -537,12 +537,27 @@ window.ART = (() => {
         c.fillStyle = "#ff3a3a"; c.fillRect(dir > 0 ? x : x + 6, y, 1, 1);
       }
     }
-    // neblina da cidade subindo
+    // neblina da cidade: faixas baixas com a borda ondulada, cada uma andando numa velocidade. sem retangulo reto, sem nuvem
     if (fog > 0.02) {
-      for (let k = 0; k < 4; k++) {
-        const h = Math.round(fog * H * (0.25 + k * 0.12)), y = H - h + Math.round(Math.sin(t / 1800 + k) * 2);
-        c.fillStyle = dither(c, "#5a6a88", 4 + k * 2 + Math.round(fog * 4)); c.globalAlpha = 0.35 + fog * 0.3;
-        c.fillRect(0, y, W, H - y);
+      if (!sc.fogB) {
+        sc.fogB = [];
+        for (let k = 0; k < 3; k++) {
+          const w = W * 2, h = 40, f = cnv(w, h), x = f.getContext("2d"), ph = k * 2.1;
+          for (let i = 0; i < w; i++) {
+            const per = Math.PI * 2 / w;   // fecha o loop pra emendar sem costura
+            const top = 8 + Math.round(3 * Math.sin(i * per * 6 + ph) + 2 * Math.sin(i * per * 17 + ph * 3));
+            x.fillStyle = "#7a87a2"; x.fillRect(i, top + 2, 1, h);
+            x.fillStyle = "#8e9ab4"; if ((i + top) % 2 === 0) x.fillRect(i, top, 1, 1); x.fillRect(i, top + 1, 1, 1);
+          }
+          sc.fogB.push({cv: f, x: 0, v: 2 + k * 1.5, k});
+        }
+      }
+      const gy = Math.round(H * 0.6);
+      for (const b of sc.fogB) {
+        b.x = (b.x + b.v * dt) % b.cv.width;
+        const rise = Math.round(fog * (14 + b.k * 10)), y = gy - rise + b.k * 7 + Math.round(Math.sin(t / 2600 + b.k) * 1.5);
+        c.globalAlpha = clamp(fog * 1.3 - b.k * 0.2) * (0.42 - b.k * 0.06);
+        c.drawImage(b.cv, Math.round(b.x) - b.cv.width, y); c.drawImage(b.cv, Math.round(b.x), y);
       }
       c.globalAlpha = 1;
     }
