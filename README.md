@@ -4,7 +4,8 @@
 
 <p align="center">
   <a href="https://luiz007-coder.github.io/compasso/">▶ Jogar</a> ·
-  <a href="https://forms.gle/sC3MEXKmgvJQc6Ai8">Relatar um bug</a>
+  <a href="https://forms.gle/sC3MEXKmgvJQc6Ai8">Relatar um bug</a> ·
+  <a href="https://www.vakinha.com.br/6540752">Apoiar</a>
 </p>
 
 ---
@@ -51,6 +52,6 @@ Dá pra ver e testar tudo em **Opções → Controles** dentro do jogo.
 
 Fiz esse jogo pensando em como a vida passa rápido. Toda a arte é desenhada em código e toda a música é gerada pelo próprio jogo, na hora.
 
-Essa é a primeira versão. Se achar algum bug, me conta [aqui](https://forms.gle/sC3MEXKmgvJQc6Ai8).
+Essa é a primeira versão. Se achar algum bug, me conta [aqui](https://forms.gle/sC3MEXKmgvJQc6Ai8). E se quiser ajudar o jogo a crescer, tem a [vakinha](https://www.vakinha.com.br/6540752).
 
 — Luiz Gabriel
