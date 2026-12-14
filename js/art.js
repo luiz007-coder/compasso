@@ -620,7 +620,9 @@ window.ART = (() => {
     if (sc.canopy) {
       const sway = Math.round(Math.sin(t / (900 - wind * 250)) * Math.min(2, wind * 1.4));
       c.globalAlpha = 1 - leafLoss * 0.88; c.drawImage(sc.canopy.cv, sc.canopy.x + oN + sway, sc.canopy.y); c.globalAlpha = 1;
-      if (leafLoss > 0.05 && Math.random() < dt * (2 + leafLoss * 18)) sc.leavesOut.push({x: sc.canopy.x + 4 + Math.random() * 28, y: sc.canopy.y + 4 + Math.random() * 22, t: 0, ph: Math.random() * 6, col: S.leaf[Math.random() * 3 | 0]});
+      // so cai folha qnd a copa PERDE folha. arvore pelada n solta mais nada (antes soltava infinito)
+      if (sc.shed == null || leafLoss < sc.shed) sc.shed = leafLoss;
+      while (leafLoss - sc.shed > 0.015) { sc.shed += 0.015; sc.leavesOut.push({x: sc.canopy.x + 4 + Math.random() * 28, y: sc.canopy.y + 4 + Math.random() * 22, t: 0, ph: Math.random() * 6, col: S.leaf[Math.random() * 3 | 0]}); }
     }
     for (const f of sc.grown) {
       f.t += dt; const g = Math.min(1, f.t * 3), x = f.x + oN;

@@ -36,6 +36,9 @@ function show(name) {
 
 // ---------- canvas: cenario em cima, cordas embaixo ----------
 const cv = $("scene"), cx = cv.getContext("2d"), lcv = $("lanes"), lx = lcv.getContext("2d");
+// camada so pras notas da constelacao, numa escala menor q o cenario (icone n fica gigante)
+const ncv = $("notes"), ox = ncv.getContext("2d");
+let NW = 320, NH = 180;
 let W = 320, H = 180, sceneKey = "menu", who = null, scene = null;
 let LW = 0, LH = 0, LS = 3, bandPx = 0, layoutKey = "";
 const LGAP = 18, LPAD = 6;  // espaco entre cordas e borda, em pixel da faixa
@@ -44,23 +47,27 @@ function layout(force) {
   if (on) {
     LH = P.n * LGAP + LPAD * 2;
     // escala fixa 2 (3 so em tela mt alta). antes crescia dms e as notas ficavam gigantes
-    LS = innerHeight >= 1100 && LH * 3 < innerHeight * 0.4 ? 3 : 2;
+    const dpr = devicePixelRatio || 1, want = innerHeight >= 1100 && LH * 3 < innerHeight * 0.4 ? 3 : 2;
+    LS = Math.max(1, Math.round(want * dpr)) / dpr;   // LS em px css, mas sempre um numero inteiro de px de tela
     LW = Math.ceil(innerWidth / LS); bandPx = LH * LS;
   } else bandPx = 0;
   const key = [on, bandPx, innerWidth, innerHeight, OPT.scale].join();
   if (key === layoutKey && !force) return;
   layoutKey = key;
   lcv.hidden = !on; $("laneUI").hidden = !on;
-  if (on) { lcv.width = LW; lcv.height = LH; lcv.style.height = bandPx + "px"; lx.imageSmoothingEnabled = false; }
-  cv.style.height = (innerHeight - bandPx) + "px";
+  if (on) { lcv.width = LW; lcv.height = LH; lcv.style.width = LW * LS + "px"; lcv.style.height = bandPx + "px"; lx.imageSmoothingEnabled = false; }
   rebuild();
   if (on) placeLaneUI();
 }
 function rebuild() {
-  const base = [3, 4, 5][OPT.scale] || 4, h = innerHeight - bandPx;
-  const sc = Math.max(2, Math.round(Math.min(innerWidth, h * 1.6) / (base * 80)));
+  const base = [3, 4, 5][OPT.scale] || 4, h = innerHeight - bandPx, dpr = devicePixelRatio || 1;
+  // escala em px de tela inteiro. se n for inteiro uns pixels ficam maiores q outros e td fica torto
+  const scD = Math.max(2, Math.round(Math.min(innerWidth, h * 1.6) * dpr / (base * 80))), sc = scD / dpr;
   W = Math.ceil(innerWidth / sc); H = Math.ceil(h / sc);
-  cv.width = W; cv.height = H; cx.imageSmoothingEnabled = false;
+  cv.width = W; cv.height = H; cv.style.width = W * sc + "px"; cv.style.height = H * sc + "px"; cx.imageSmoothingEnabled = false;
+  const nD = Math.max(2, Math.round(scD * 0.55)), ns = nD / dpr;
+  NW = Math.ceil(innerWidth / ns); NH = Math.ceil(h / ns);
+  ncv.width = NW; ncv.height = NH; ncv.style.width = NW * ns + "px"; ncv.style.height = NH * ns + "px"; ox.imageSmoothingEnabled = false;
   const old = scene;
   scene = R.build(sceneKey, W, H, who);
   if (old && old.kind === scene.kind) scene.st = old.st;  // n reseta o clima qnd so mudou o tamanho
@@ -389,54 +396,55 @@ function drawLanes() {
 // constelacao: anel q fecha em volta da nota
 function drawStars() {
   const t = songTime(), fade = P.ch.fade;
+  ox.clearRect(0, 0, NW, NH);
   let next = null;
   for (let k = P.notes.length - 1; k >= 0; k--) {
     const n = P.notes[k];
     const vis = n.st === 0 && t >= n.t - P.approach, fading = n.st === 2 && t - n.tj < 0.35;
     if (!vis && n.st !== 1 && !fading) continue;
-    const X = Math.round(n.x * W), Y = Math.round(n.y * H), cat = D.CATS[n.cat];
+    const X = Math.round(n.x * NW), Y = Math.round(n.y * NH), cat = D.CATS[n.cat];
     if (fading) {
       const a = 1 - (t - n.tj) / 0.35;
-      if (n.res === "miss") R.iconC(cx, cat.icon, X, Y + Math.round((1 - a) * 6), cat.col, a * 0.8, true);
-      else R.ring(cx, X, Y, 9 + Math.round((1 - a) * 7), cat.col, a);
+      if (n.res === "miss") R.iconC(ox, cat.icon, X, Y + Math.round((1 - a) * 6), cat.col, a * 0.8, true);
+      else R.ring(ox, X, Y, 9 + Math.round((1 - a) * 7), cat.col, a);
       continue;
     }
     if (n.st === 0) next = n;
     const pre = Math.max(0, n.t - t), appear = Math.min(1, (t - (n.t - P.approach)) / 0.2);
     const alpha = appear * (n.st === 1 ? 1 : fade);
-    R.disc(cx, X, Y, 8, "#07051a", 0.55 * alpha);
-    if (n.hold) R.ring(cx, X, Y, 10, cat.col, alpha * 0.9);
+    R.disc(ox, X, Y, 8, "#07051a", 0.55 * alpha);
+    if (n.hold) R.ring(ox, X, Y, 10, cat.col, alpha * 0.9);
     if (n.st === 1) {
-      R.arc(cx, X, Y, 12, Math.min(1, (t - n.t) / (n.end - n.t)), cat.col);
-      R.iconC(cx, cat.icon, X, Y - (Math.sin(t * 20) > 0 ? 1 : 0), cat.col, 1);
+      R.arc(ox, X, Y, 12, Math.min(1, (t - n.t) / (n.end - n.t)), cat.col);
+      R.iconC(ox, cat.icon, X, Y - (Math.sin(t * 20) > 0 ? 1 : 0), cat.col, 1);
     } else {
-      R.ring(cx, X, Y, 9 + Math.round(pre / P.approach * 18), cat.col, alpha * (fade < 1 ? 0.6 : 1), pre < 0.12 ? 2 : 1);
-      R.iconC(cx, cat.icon, X, Y, cat.col, alpha);
+      R.ring(ox, X, Y, 9 + Math.round(pre / P.approach * 18), cat.col, alpha * (fade < 1 ? 0.6 : 1), pre < 0.12 ? 2 : 1);
+      R.iconC(ox, cat.icon, X, Y, cat.col, alpha);
     }
   }
   // guia: tracejado andando da nota atual ate a proxima + um alvo piscando onde ela vai aparecer
   if (next) {
     const j = P.notes.indexOf(next), nx = P.notes[j + 1];
     if (nx && nx.t - t < P.approach * 2.2) {
-      const x0 = next.x * W, y0 = next.y * H, x1 = Math.round(nx.x * W), y1 = Math.round(nx.y * H), len = Math.hypot(x1 - x0, y1 - y0);
+      const x0 = next.x * NW, y0 = next.y * NH, x1 = Math.round(nx.x * NW), y1 = Math.round(nx.y * NH), len = Math.hypot(x1 - x0, y1 - y0);
       const col = D.CATS[nx.cat].col, near = clamp(1 - (nx.t - t - P.approach) / (P.approach * 1.2));
       const off = (t * 12) % 4;
-      cx.fillStyle = col; cx.globalAlpha = 0.35 + 0.4 * near;
-      for (let s = 11 + off; s < len - 11; s += 4) { const px = Math.round(x0 + (x1 - x0) * s / len), py = Math.round(y0 + (y1 - y0) * s / len); cx.fillRect(px, py, 2, 1); cx.fillRect(px, py + 1, 1, 1); }
+      ox.fillStyle = col; ox.globalAlpha = 0.35 + 0.4 * near;
+      for (let s = 11 + off; s < len - 11; s += 4) { const px = Math.round(x0 + (x1 - x0) * s / len), py = Math.round(y0 + (y1 - y0) * s / len); ox.fillRect(px, py, 2, 1); ox.fillRect(px, py + 1, 1, 1); }
       // alvo onde a proxima vai cair, antes dela aparecer
       if (t < nx.t - P.approach) {
         const pulse = Math.sin(t * 8) > 0 ? 1 : 0;
-        cx.globalAlpha = 0.5 + 0.3 * near;
-        for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { cx.fillRect(x1 + dx * (6 + pulse), y1 + dy * (6 + pulse), dx * -2 || 2, 1); cx.fillRect(x1 + dx * (6 + pulse), y1 + dy * (6 + pulse), 1, dy * -2 || 2); }
+        ox.globalAlpha = 0.5 + 0.3 * near;
+        for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ox.fillRect(x1 + dx * (6 + pulse), y1 + dy * (6 + pulse), dx * -2 || 2, 1); ox.fillRect(x1 + dx * (6 + pulse), y1 + dy * (6 + pulse), 1, dy * -2 || 2); }
       }
-      cx.globalAlpha = 1;
+      ox.globalAlpha = 1;
     }
   }
-  drawSparks(cx, P.sparks);
+  drawSparks(ox, P.sparks);
 }
 function notePos(n) {
   if (P.lanes) { const g = lgeo(); return {cvx: g.hitX, cvy: g.ly(n.lane), px: g.hitX * LS, py: innerHeight - bandPx + g.ly(n.lane) * LS}; }
-  return {cvx: n.x * W, cvy: n.y * H, px: n.x * innerWidth, py: n.y * (innerHeight - bandPx)};
+  return {cvx: n.x * NW, cvy: n.y * NH, px: n.x * innerWidth, py: n.y * (innerHeight - bandPx)};
 }
 function burst(n) {
   const col = D.CATS[n.cat].col, p = notePos(n);
@@ -693,6 +701,8 @@ function frame(t) {
   IN.poll(); wxTick(dt);
   if (scene) R.animate(cx, scene, t, dt, wxNow());
   if (P && (current === "hud" || current === "pause")) { updateSong(); P.lanes ? drawLanes() : drawStars(); }
+  if (!(P && !P.lanes && (current === "hud" || current === "pause")) && ncv.dataset.on) { ox.clearRect(0, 0, NW, NH); delete ncv.dataset.on; }
+  else if (P && !P.lanes) ncv.dataset.on = 1;
   drawFloaters(dt);
   if (current === "loading") drawBounce(t);
   if (current === "menu") drawLogo(t);
