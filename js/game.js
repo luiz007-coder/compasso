@@ -422,37 +422,34 @@ function drawStars() {
       R.iconC(ox, cat.icon, X, Y, cat.col, alpha);
     }
   }
-  // guia: sai de onde vc ta (a nota segurando ou a ultima q passou) e aponta pra proxima, e da proxima pra seguinte.
-  // antes so aparecia qnd a proxima ja tava na tela, ai sumia justo qnd tinha um buraco grande entre as notas
+  // guia: aponta SO pra proxima nota. opcoes: 1 = quadradinho onde ela vai aparecer (padrao), 2 = linha da atual ate ela, 0 = nada
   if (OPT.guide) {
-    const up = [];
-    let anchor = null;
+    let cur = null, nxt = null;
     for (const n of P.notes) {
-      // ponto de partida so se ainda ta na tela: segurando, ou acabou de acertar (some junto com o anel). nota errada/sumida n conta
-      if (n.st === 1) anchor = n;
-      else if (n.st === 2 && n.res !== "miss" && t - n.tj < 0.35 && !(anchor && anchor.st === 1)) anchor = n;
-      if (n.st === 0) { up.push(n); if (up.length === 2) break; }
+      if (n.st === 1) { cur = n; continue; }
+      if (n.st !== 0) continue;
+      if (!cur && t >= n.t - P.approach) { cur = n; continue; }   // a atual eh a q ja ta na tela esperando
+      nxt = n; break;
     }
-    const pts = (anchor ? [anchor] : []).concat(up);
-    for (let k = 0; k + 1 < pts.length; k++) {
-      const A0 = pts[k], A1 = pts[k + 1], lead = A1.t - t;
-      if (lead > P.approach * 2.5) break;
-      const x0 = Math.round(A0.x * NW), y0 = Math.round(A0.y * NH), x1 = Math.round(A1.x * NW), y1 = Math.round(A1.y * NH), len = Math.hypot(x1 - x0, y1 - y0);
-      const col = D.CATS[A1.cat].col, near = clamp(1 - (lead - P.approach) / (P.approach * 1.5)), main = k === 0;
-      const fadeA = A0.st === 2 ? clamp(1 - (t - A0.tj) / 0.35) : 1;   // se saiu de uma nota q acabou de ser acertada, some junto
-      ox.fillStyle = col; ox.globalAlpha = ((main ? 0.45 : 0.22) + (main ? 0.45 : 0.15) * near) * fadeA;
-      const off = (t * 14) % 5;
-      for (let s = 11 + off; s < len - 11; s += 5) { const px = Math.round(x0 + (x1 - x0) * s / len), py = Math.round(y0 + (y1 - y0) * s / len); ox.fillRect(px, py, 2, 2); }
-      // alvo onde ela vai aparecer (so enqnt ainda n apareceu)
-      if (t < A1.t - P.approach) {
-        const g = 7 + (Math.sin(t * 8) > 0 ? 1 : 0);
+    if (nxt && nxt.t - t < P.approach * 2.5) {
+      const x1 = Math.round(nxt.x * NW), y1 = Math.round(nxt.y * NH), col = D.CATS[nxt.cat].col;
+      const near = clamp(1 - (nxt.t - t - P.approach) / (P.approach * 1.5)), shown = t >= nxt.t - P.approach;
+      ox.fillStyle = col;
+      if (OPT.guide === 2 && cur) {
+        const x0 = Math.round(cur.x * NW), y0 = Math.round(cur.y * NH), len = Math.hypot(x1 - x0, y1 - y0), off = (t * 14) % 5;
+        ox.globalAlpha = 0.4 + 0.45 * near;
+        for (let s = 11 + off; s < len - 11; s += 5) ox.fillRect(Math.round(x0 + (x1 - x0) * s / len), Math.round(y0 + (y1 - y0) * s / len), 2, 2);
+      } else if (OPT.guide === 1 && !shown) {
+        // quadradinho: 4 cantos piscando onde a nota vai nascer, fechando conforme chega a hora
+        const g = 7 + Math.round((1 - near) * 4) + (Math.sin(t * 8) > 0 ? 1 : 0);
+        ox.globalAlpha = 0.45 + 0.45 * near;
         for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
           ox.fillRect(x1 + dx * g - (dx > 0 ? 2 : 0), y1 + dy * g, 3, 1);
           ox.fillRect(x1 + dx * g, y1 + dy * g - (dy > 0 ? 2 : 0), 1, 3);
         }
       }
+      ox.globalAlpha = 1;
     }
-    ox.globalAlpha = 1;
   }
   drawSparks(ox, P.sparks);
 }
@@ -962,7 +959,9 @@ function toggle(id, key, after) {
   paint();
   el.onclick = () => { OPT[key] = OPT[key] ? 0 : 1; A.sfx("click"); saveOpt(); paint(); after && after(); };
 }
-toggle("tWx", "wx"); toggle("tTxt", "txt"); toggle("tGuide", "guide");
+toggle("tWx", "wx"); toggle("tTxt", "txt"); const GUIDES = ["NÃO", "QUADRADO", "LINHA"];
+$("tGuide").textContent = GUIDES[OPT.guide] || "QUADRADO";
+$("tGuide").onclick = () => { OPT.guide = ((OPT.guide ?? 1) + 1) % 3; $("tGuide").textContent = GUIDES[OPT.guide]; A.sfx("click"); saveOpt(); };
 const NSIZES = ["PEQUENO", "MÉDIO", "GRANDE"];
 $("tNote").textContent = NSIZES[OPT.nsize ?? 1];
 $("tNote").onclick = () => { OPT.nsize = ((OPT.nsize ?? 1) + 1) % 3; $("tNote").textContent = NSIZES[OPT.nsize]; A.sfx("click"); saveOpt(); layout(true); }; toggle("tRum", "rum"); toggle("tCam", "cam", () => R.setCamera(OPT.cam));
