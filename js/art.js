@@ -321,16 +321,18 @@ window.ART = (() => {
         for (let i = 1; i <= b.d; i++) { cm.fillStyle = top; cm.fillRect(b.x + i, by - i, b.bw - 1, 1); }
         cm.fillStyle = col; cm.fillRect(b.x, by, b.bw, H - by);
         // quina iluminada so no alto, sumindo pra baixo (antes era um risco ate o chao)
-        cm.fillStyle = lit; for (let y = by; y < base; y++) if (BAYER[(y % 4) * 4 + (b.x % 4)] > (y - by) / (base - by) * 22) cm.fillRect(b.x, y, 1, 1);
+        cm.fillStyle = lit; for (let y = by; y < H; y++) if (BAYER[(y % 4) * 4 + (b.x % 4)] > (y - by) / (H - by) * 22) cm.fillRect(b.x, y, 1, 1);
         cm.fillStyle = shade(col, 1.15); cm.fillRect(b.x, by, b.bw, 1);
         const r = rnd();
         if (r < 0.22) { cm.fillStyle = side; cm.fillRect(b.x + (b.bw >> 1), by - b.d - 6, 1, 6); sc.wins.push({x: b.x + (b.bw >> 1), y: by - b.d - 7, beacon: 1}); }
         else if (r < 0.42) { cm.fillStyle = side; cm.fillRect(b.x + 3, by - 5, 4, 4); cm.fillStyle = col; cm.fillRect(b.x + 3, by - 5, 3, 3); cm.fillRect(b.x + 4, by - 7, 1, 2); }
-        for (let wy = by + 3; wy < base - 3; wy += 4) for (let wx = b.x + 2; wx < b.x + b.bw - 2; wx += 3) {
+        // janela ate o chao (o morro cobre o resto). so qnd tem rua para na rua. antes parava no meio e sobrava faixa lisa embaixo
+        const wEnd = S.city.road ? base - 3 : H - 2;
+        for (let wy = by + 3; wy < wEnd; wy += 4) for (let wx = b.x + 2; wx < b.x + b.bw - 2; wx += 3) {
           cm.fillStyle = shade(col, 0.6); cm.fillRect(wx, wy, 2, 2);
           sc.wins.push({x: wx, y: wy, th: rnd(), col: S.city.win[rnd() * S.city.win.length | 0], fl: rnd() < 0.05 ? rnd() * 100 : 0});
         }
-        for (let wy = by + 3; wy < base - 3; wy += 4) for (let i = 2; i < b.d; i += 2) { cm.fillStyle = shade(side, 0.8); cm.fillRect(b.x + b.bw - 1 + i, wy - i, 1, 2); }
+        for (let wy = by + 3; wy < wEnd; wy += 4) for (let i = 2; i < b.d; i += 2) { cm.fillStyle = shade(side, 0.8); cm.fillRect(b.x + b.bw - 1 + i, wy - i, 1, 2); }
       }
       if (S.city.road) {
         cm.fillStyle = "#1a1c26"; cm.fillRect(0, base, LW, 8);
