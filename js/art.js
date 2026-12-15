@@ -783,10 +783,9 @@ window.ART = (() => {
     return sc;
   }
   const GHOST = ["..###..", ".#####.", "##o#o##", "#######", "###o###", "#######", "#######", "#.#.#.#"];
-  const SKEL = ["..www..", ".wkwkw.", ".wwwww.", "..w.w..", "...w...", ".wwwww.", "w.www.w", "..www..", "..w.w..", ".ww.ww."];
   function cemetery(sc) {
     const W = sc.W, H = sc.H, LW = sc.LW, hz = Math.round(H * 0.56), cxm = LW / 2;
-    sc.cem = {candles: [], ghosts: [], skels: []};
+    sc.cem = {candles: [], ghosts: []};
     sc.canopy = null; sc.blades = []; sc.hwins = []; sc.wins = []; sc.chimney = null; sc.people = []; sc.grown = [];
     const far = cnv(LW, H), mid = cnv(LW, H), near = cnv(LW, H), cf = far.getContext("2d"), cm = mid.getContext("2d"), cn = near.getContext("2d");
     for (let x = 0; x < LW; x++) {
@@ -810,7 +809,7 @@ window.ART = (() => {
         let col = lv > 2.6 ? "#1e2a3a" : lv > 1.8 ? "#172133" : lv > 1 ? "#11182a" : "#0c1020";
         const pw = 2 + d * W * 0.16, dx = Math.abs(x - cxm - Math.sin(d * 4) * d * 10);
         if (dx < pw) { const e = dx > pw - 1.5; col = e ? "#2a2838" : (lv + b > 2.4 ? "#4a4458" : lv > 1.5 ? "#3a3548" : "#2c283a"); }
-        cm.fillStyle = col; cm.fillRect(x, y, 1, 1);
+        cn.fillStyle = col; cn.fillRect(x, y, 1, 1);
       }
     }
     const stone = ["#6a7090", "#545a78", "#3e4360", "#2a2e46"];
@@ -840,11 +839,10 @@ window.ART = (() => {
           c.fillRect(x + 2, yb - Math.round(h * 0.3), w - 4, 1); }
       }
       if (s > 0.55) { c.fillStyle = "#151b2c"; c.fillRect(x - 1, yb, w + 2, Math.max(1, Math.round(s * 1.5))); }
-      if (withCandle) sc.cem.candles.push({x: x + w + 1, y: yb - 1, s, ph: rnd() * 6});
+      if (withCandle) sc.cem.candles.push({x: x + w - 1, y: yb + Math.max(1, Math.round(s)), s, ph: rnd() * 6});
     };
     const rows = [];
     for (let r = 0; r < 7; r++) rows.push(0.08 + r * 0.15);
-    const layerFor = d => d < 0.35 ? cm : cn;
     for (const d0 of rows) {
       const d = d0, y = Math.round(hz - 3 + (H - hz + 3) * d), s = 0.3 + d * 1.15, pw = 2 + d * W * 0.16, off = Math.sin(d * 4) * d * 10;
       for (const side of [-1, 1]) {
@@ -853,12 +851,11 @@ window.ART = (() => {
           const w = Math.round(8 * s), gx = side < 0 ? Math.round(x - w) : Math.round(x);
           if (gx < -w || gx > LW) break;
           const type = rnd() < 0.3 ? 1 : rnd() < 0.25 ? 2 : 0;
-          grave(layerFor(d), gx, y + Math.round(rnd() * 2), s, type, d > 0.3 && rnd() < 0.22);
+          grave(cn, gx, y + Math.round(rnd() * 2), s, type, d > 0.3 && rnd() < 0.22);
           x += side * (w + Math.round((7 + rnd() * 8) * s));
         }
       }
     }
-    sc.cem.skels.push({x: Math.round(cxm - W * 0.3), y: Math.round(hz + (H - hz) * 0.78), wave: 1}, {x: Math.round(cxm + W * 0.24), y: Math.round(hz + (H - hz) * 0.52), wave: 0});
     sc.cem.ghosts.push({x: LW * 0.28, y: hz - 14, ph: 0}, {x: LW * 0.72, y: hz + 4, ph: 2.6});
     sc.far = far; sc.mid = mid; sc.near = near;
   }
@@ -870,12 +867,6 @@ window.ART = (() => {
       c.globalAlpha = 1;
       c.fillStyle = "#e8e0c8"; c.fillRect(x, k.y - h, Math.max(1, Math.round(k.s)), h);
       c.fillStyle = f > 0.8 ? "#fff3c4" : "#ffb347"; c.fillRect(x, k.y - h - 1 - (f > 0.9 ? 1 : 0), 1, f > 0.9 ? 2 : 1);
-    }
-    for (const s2 of sc.cem.skels) {
-      const x = s2.x + oN, y = s2.y - SKEL.length;
-      sprite(c, SKEL, x, y, "#d8d4c8", {w: "#d8d4c8", k: "#1a1630"});
-      if (s2.wave) { const up = Math.sin(t / 300) > 0; c.fillStyle = "#d8d4c8"; c.fillRect(x + 7, y + (up ? 3 : 5), 1, 2); c.fillRect(x + 8, y + (up ? 2 : 5), 1, 1); }
-      else if (Math.sin(t / 1700) > 0.6) { c.fillStyle = "#1a1630"; c.fillRect(x + 2, y + 1, 1, 1); c.fillRect(x + 4, y + 1, 1, 1); }
     }
     for (const g of sc.cem.ghosts) {
       g.ph += dt; const x = Math.round(g.x + oN + Math.sin(g.ph * 0.4) * 14), y = Math.round(g.y + Math.sin(g.ph * 1.3) * 2);

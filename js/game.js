@@ -996,6 +996,7 @@ document.querySelectorAll("[data-go]").forEach(b => {
 
 $("mCordas").addEventListener("click", () => { A.sfx("choose"); saveGame(null); G = null; startLoading("cordas"); });
 $("mStars").addEventListener("click", () => { A.sfx("choose"); saveGame(null); G = null; startLoading("constelacao"); });
+document.querySelectorAll(".qtip").forEach(q => q.addEventListener("click", e => { e.stopPropagation(); document.querySelectorAll(".qtip.on").forEach(o => o !== q && o.classList.remove("on")); q.classList.toggle("on"); }));
 $("fCordas").addEventListener("click", () => { A.sfx("choose"); startFree("cordas"); });
 $("fStars").addEventListener("click", () => { A.sfx("choose"); startFree("constelacao"); });
 [$("mCordas"), $("mStars"), $("fCordas"), $("fStars")].forEach(b => b.addEventListener("mouseenter", () => A.sfx("hover")));

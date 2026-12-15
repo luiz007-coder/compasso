@@ -52,15 +52,10 @@
   <div class="panel modes">
     <button class="xbtn" data-go="menu" data-i18n-aria="close"></button>
     <h2 data-i18n="howLive"></h2>
-    <button class="px modecard" id="mCordas">
-      <span class="mt"><span data-i18n="cordas"></span> <em data-i18n="recommended"></em></span>
-      <span class="md" data-i18n="cordasDesc"></span>
-      <span class="mn" data-i18n="cordasNote"></span>
-    </button>
-    <button class="px modecard" id="mStars">
-      <span class="mt"><span data-i18n="stars"></span></span>
-      <span class="md" data-i18n="starsDesc"></span>
-    </button>
+    <div class="row2">
+      <div class="mwrap"><button class="px modecard small" id="mCordas"><span class="mt" data-i18n="cordas"></span></button><span class="qtip" tabindex="0" data-i18n-tip="cordasDesc">?</span></div>
+      <div class="mwrap"><button class="px modecard small" id="mStars"><span class="mt" data-i18n="stars"></span></button><span class="qtip" tabindex="0" data-i18n-tip="starsDesc">?</span></div>
+    </div>
     <div class="opt diffrow"><span data-i18n="difficulty"></span><button class="toggle" id="tDiff2"></button></div>
     <p class="note" id="dDesc2"></p>
   </div>
@@ -72,8 +67,8 @@
     <h2 data-i18n="freeTitle"></h2>
     <p class="note big" data-i18n="freeSub"></p>
     <div class="row2">
-      <button class="px modecard small" id="fCordas"><span class="mt" data-i18n="cordas"></span><span class="mn" data-i18n="cordasNote"></span></button>
-      <button class="px modecard small" id="fStars"><span class="mt" data-i18n="stars"></span></button>
+      <div class="mwrap"><button class="px modecard small" id="fCordas"><span class="mt" data-i18n="cordas"></span></button><span class="qtip" tabindex="0" data-i18n-tip="cordasDesc">?</span></div>
+      <div class="mwrap"><button class="px modecard small" id="fStars"><span class="mt" data-i18n="stars"></span></button><span class="qtip" tabindex="0" data-i18n-tip="starsDesc">?</span></div>
     </div>
     <div class="opt diffrow"><span data-i18n="difficulty"></span><button class="toggle" id="tDiff3"></button></div>
     <p class="note" id="dDesc3"></p>

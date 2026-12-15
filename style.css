@@ -259,3 +259,9 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .nv{font-size:16px;line-height:1.6;margin:0 0 14px}
 .nv b{color:var(--accent);font-weight:600}
 .sbpad{padding-right:24px!important}
+.mwrap{position:relative;display:flex}
+.mwrap .modecard{flex:1}
+.qtip{position:absolute;top:10px;right:12px;width:22px;height:22px;display:grid;place-items:center;font-size:13px;color:var(--ink);background:#07051a;box-shadow:0 0 0 2px var(--edge);cursor:help;z-index:3}
+.qtip:hover,.qtip:focus,.qtip.on{color:var(--accent);box-shadow:0 0 0 2px var(--accent);outline:none}
+.qtip::after{content:attr(data-tip);position:absolute;right:-12px;top:calc(100% + 62px);z-index:5;width:260px;white-space:normal;text-align:left;font-size:14px;line-height:1.45;color:var(--ink);background:#07051a;padding:8px 10px;box-shadow:0 -2px 0 0 var(--edge),0 2px 0 0 var(--edge),-2px 0 0 0 var(--edge),2px 0 0 0 var(--edge);opacity:0;pointer-events:none;transition:opacity .12s}
+.qtip:hover::after,.qtip:focus::after,.qtip.on::after{opacity:1}
