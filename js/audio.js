@@ -207,8 +207,7 @@ window.AUD = (() => {
   }
   const STYLES = {
     menu(t, i, [r, th, fi], e8, v) {
-      if (i === 0) { [r + 12, th + 12, fi + 12].forEach(m => INST.pad(m, t, e8 * 8.6, v * 0.8)); INST.pad(r, t, e8 * 8.6, v * 0.7); INST.piano(r, t, e8 * 6, v * 0.1); }
-      if (i === 4) INST.piano(fi + 12, t, e8 * 4, v * 0.05);
+      if (i === 0) { [r + 12, th + 12, fi + 12].forEach(m => INST.pad(m, t, e8 * 8.6, v * 0.8)); INST.pad(r, t, e8 * 8.6, v * 0.6); }
     },
     colegio(t, i, ch, e8, v, last) {
       const [r] = ch;

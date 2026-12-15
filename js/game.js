@@ -5,6 +5,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 const OPT = {mus: 70, sfx: 80, scale: 1, diff: 1, pad: 0, wx: 1, txt: 1, rum: 1, cam: 1, guide: 1, nsize: 1, lat: 0, lang: null};
 try { Object.assign(OPT, JSON.parse(localStorage.getItem("compasso_opts") || "{}")); } catch (e) {}
+if (OPT.guide > 1) OPT.guide = 1;
 if (!OPT.lang) OPT.lang = /^pt/i.test(navigator.language || "pt") ? "pt" : "en";
 I18N.lang = OPT.lang;
 if (OPT.diff == null || OPT.diff > 3) OPT.diff = 1;
@@ -15,10 +16,10 @@ const saveGame = g => { try { g ? localStorage.setItem("compasso_save", JSON.str
 IN.setPref(OPT.pad); R.setCamera(OPT.cam);
 
 const DIFFS = [
-  {win: [0.09, 0.17, 0.25], speed: 1.3, base: 1, cap: 2, gap: 0.38, bpm: 84, drain: 0.08},
-  {win: [0.06, 0.12, 0.18], speed: 1, base: 2, cap: 4, gap: 0.27, bpm: 96, drain: 0.11},
-  {win: [0.045, 0.09, 0.14], speed: 0.85, base: 3, cap: 6, gap: 0.2, bpm: 108, drain: 0.13},
-  {win: [0.035, 0.07, 0.11], speed: 0.72, base: 4, cap: 8, gap: 0.15, bpm: 120, drain: 0.15}
+  {win: [0.09, 0.17, 0.25], speed: 1.3, base: 1, cap: 2, gap: 0.38, bpm: 84, drain: 0.08, sgap: 0.75, sd: 0.1, rad: 1.5},
+  {win: [0.06, 0.12, 0.18], speed: 1, base: 2, cap: 4, gap: 0.27, bpm: 96, drain: 0.11, sgap: 0.5, sd: 0.13, rad: 1.2},
+  {win: [0.045, 0.09, 0.14], speed: 0.85, base: 3, cap: 6, gap: 0.2, bpm: 108, drain: 0.13, sgap: 0.34, sd: 0.16, rad: 1},
+  {win: [0.035, 0.07, 0.11], speed: 0.72, base: 4, cap: 8, gap: 0.15, bpm: 120, drain: 0.15, sgap: 0.22, sd: 0.19, rad: 0.85}
 ];
 const dName = i => T("diffs")[i][0], dDesc = i => T("diffs")[i][1];
 const fmt = v => Math.round(v).toLocaleString(I18N.lang === "en" ? "en-US" : "pt-BR");
@@ -145,7 +146,7 @@ function makeNotes(i, song, nLanes, lanes) {
   return layNotes(song, {weights, holdMin: ch.holdMin, nLanes, lanes, off: 0, pos: {x: 0.5, y: 0.36, ang: -0.6, freeAt: -1, lastT: -9}});
 }
 function layNotes(song, o) {
-  const spb = 60 / song.bpm, minGap = o.lanes ? DIFFS[OPT.diff].gap : Math.max(0.3, DIFFS[OPT.diff].gap * 1.2), weights = o.weights, nLanes = o.nLanes;
+  const spb = 60 / song.bpm, dd = DIFFS[OPT.diff], minGap = o.lanes ? dd.gap : dd.sgap, weights = o.weights, nLanes = o.nLanes;
   const rel = {}; ["familia", "amor", "amizade", "filho", "pet", "memoria"].forEach(c => { if (weights[c]) rel[c] = weights[c]; });
   const pitches = [...new Set(song.notes.map(n => n.midi))].sort((a, b) => b - a);
   const out = [], ps = o.pos;
@@ -156,13 +157,13 @@ function layNotes(song, o) {
     ps.freeAt = hold ? end + 0.05 : t + 0.01; ps.lastT = t;
     for (let tries = 0; tries < 20; tries++) {
       const gap = out.length ? t - out[out.length - 1].t : 1;
-      const dist = Math.max(0.17, Math.min(0.3, gap * 0.32));
+      const dist = dd.sd * clamp(gap / 0.5, 0.8, 1.35);
       ps.ang += (Math.random() - 0.5) * (tries ? 3 : 1.4);
       let nx = ps.x + Math.cos(ps.ang) * dist * 0.75, ny = ps.y + Math.sin(ps.ang) * dist;
       if (nx < 0.1 || nx > 0.9) { ps.ang = Math.PI - ps.ang; nx = clamp(nx, 0.1, 0.9); }
       if (ny < 0.18 || ny > 0.62) { ps.ang = -ps.ang; ny = clamp(ny, 0.18, 0.62); }
-      const recent = (o.recent || out).slice(-8);
-      const clash = recent.some(q => Math.hypot((q.x - nx) * 1.6, q.y - ny) < 0.22);
+      const recent = (o.recent || out).slice(-4);
+      const clash = recent.some(q => Math.hypot((q.x - nx) * 1.6, q.y - ny) < dd.sd * 0.7);
       if (!clash || tries === 19) { ps.x = nx; ps.y = ny; break; }
     }
     const lane = Math.min(nLanes - 1, Math.floor(pitches.indexOf(n.midi) / pitches.length * nLanes));
@@ -310,7 +311,7 @@ function hitNote(n, dt, src) {
 const AIM = {x: 0, y: 0, on: false};
 addEventListener("pointermove", e => { AIM.x = e.clientX; AIM.y = e.clientY; AIM.on = true; });
 function aimNote(px, py) {
-  const t = songTime(), wOk = P.win[2] + 0.03, rad = Math.max(34, 16 * innerWidth / NW);
+  const t = songTime(), wOk = P.win[2] + 0.03, rad = Math.max(30, 16 * innerWidth / NW) * DIFFS[OPT.diff].rad;
   let best = null, bd = 9;
   for (const n of P.notes) {
     if (n.st !== 0) continue;
@@ -448,23 +449,19 @@ function drawStars() {
       if (!cur && t >= n.t - (n.ap || P.approach)) { cur = n; continue; }
       nxt = n; break;
     }
-    if (nxt && nxt.t - t < P.approach * 2.5) {
-      const x1 = Math.round(nxt.x * NW), y1 = Math.round(nxt.y * NH), col = D.CATS[nxt.cat].col;
-      const nap = nxt.ap || P.approach, near = clamp(1 - (nxt.t - t - nap) / (nap * 1.5)), shown = t >= nxt.t - nap;
-      ox.fillStyle = col;
-      if (OPT.guide === 2 && cur) {
-        const x0 = Math.round(cur.x * NW), y0 = Math.round(cur.y * NH), len = Math.hypot(x1 - x0, y1 - y0), off = (t * 14) % 5;
-        ox.globalAlpha = 0.4 + 0.45 * near;
-        for (let s = 11 + off; s < len - 11; s += 5) ox.fillRect(Math.round(x0 + (x1 - x0) * s / len), Math.round(y0 + (y1 - y0) * s / len), 2, 2);
-      } else if (OPT.guide === 1 && !shown) {
-        const g = 7 + Math.round((1 - near) * 4) + (Math.sin(t * 8) > 0 ? 1 : 0);
-        ox.globalAlpha = 0.45 + 0.45 * near;
-        for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-          ox.fillRect(x1 + dx * g - (dx > 0 ? 2 : 0), y1 + dy * g, 3, 1);
-          ox.fillRect(x1 + dx * g, y1 + dy * g - (dy > 0 ? 2 : 0), 1, 3);
+    const from = cur ? [cur.x * NW, cur.y * NH] : AIM.on && nxt ? [AIM.x / innerWidth * NW, AIM.y / (innerHeight - bandPx) * NH] : null;
+    if (nxt && from && nxt.t - t < (nxt.ap || P.approach) * 2) {
+      const x1 = nxt.x * NW, y1 = nxt.y * NH, dx = x1 - from[0], dy = y1 - from[1], len = Math.hypot(dx, dy);
+      if (len > 30) {
+        const ux = dx / len, uy = dy / len, col = D.CATS[nxt.cat].col;
+        ox.fillStyle = col;
+        for (let c2 = 0; c2 < 2; c2++) {
+          const ph = (t * 1.6 + c2 * 0.5) % 1, d0 = 18 + ph * Math.min(20, len * 0.35), bx = from[0] + ux * d0, by = from[1] + uy * d0;
+          ox.globalAlpha = Math.sin(ph * Math.PI) * 0.9;
+          for (let k = -4; k <= 4; k++) { const b2 = Math.abs(k); ox.fillRect(Math.round(bx - ux * b2 - uy * k), Math.round(by - uy * b2 + ux * k), 2, 2); }
         }
+        ox.globalAlpha = 1;
       }
-      ox.globalAlpha = 1;
     }
   }
   drawSparks(ox, P.sparks);
