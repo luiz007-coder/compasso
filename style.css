@@ -290,3 +290,4 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .ibtn img.h,.ibtn:hover img:not(.h),.ibtn:focus-visible img:not(.h),.ibtn.gpf img:not(.h){display:none}
 .ibtn:hover img.h,.ibtn:focus-visible img.h,.ibtn.gpf img.h{display:block}
 .px:hover *,.px:focus-visible *,.px.gpf *{color:#1a1238}
+#bLatM,#bLatP{font-family:"Press Start 2P",monospace;font-size:10px}

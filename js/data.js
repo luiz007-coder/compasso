@@ -32,12 +32,12 @@ window.DATA = (() => {
       B: ["Am F C E", "C6/1 B5/1 A5/1 E5/1 | F5/2 A5/1 C6/1 | E6/1.5 D6/0.5 C6/1 G5/1 | G#5/3 -/1"],
       C: ["Dm Am E Am", "F5/1 A5/1 D6/1 C6/1 | C6/1 B5/1 A5/2 | G#5/1 B5/1 E6/1 D6/1 | C6/1 B5/0.5 A5/0.5 A5/2"]}},
 
-    infancia: {bpm: 96, style: "caixa", play: "toy", mood: "Primeiros passos", form: "A B A C B D", parts: {
+    infancia: {bpm: 88, style: "brinca", play: "xiloLead", mood: "Primeiros passos", form: "A B A C B D", parts: {
       A: ["C F G C", "C5/0.5 C5/0.5 G5/1 G5/1 E5/1 | A5/1 A5/1 F5/2 | G5/1 F5/1 E5/1 D5/1 | C5/2 -/2"],
       B: ["F C G C", "F5/1 A5/1 C6/1 A5/1 | G5/1 E5/1 C5/2 | D5/0.5 E5/0.5 F5/1 G5/1 B5/1 | C6/2 -/2"],
       C: ["C Am F G", "E5/0.5 G5/0.5 E5/0.5 G5/0.5 C6/2 | A5/0.5 G5/0.5 E5/1 A5/2 | F5/0.5 G5/0.5 A5/0.5 C6/0.5 A5/1 F5/1 | G5/3 -/1"],
       D: ["F G C C", "A5/1 F5/1 A5/1 C6/1 | B5/1 D6/1 G5/2 | E6/1 D6/1 C6/1 G5/1 | C6/4"]}},
-    infancia_quintal: {bpm: 108, style: "marcha", play: "xiloLead", mood: "Quintal", form: "A B A B C", parts: {
+    infancia_quintal: {bpm: 100, style: "marcha", play: "toy", mood: "Quintal", form: "A B A B C", parts: {
       A: ["C G C G", "E5/1 G5/1 E5/1 C5/1 | D5/1 G5/1 B5/2 | C6/1 B5/1 A5/1 G5/1 | D5/2 G5/2"],
       B: ["F C G C", "A5/0.5 A5/0.5 A5/1 C6/1 A5/1 | G5/0.5 G5/0.5 G5/1 E5/2 | F5/1 E5/1 D5/1 B4/1 | C5/2 -/2"],
       C: ["Am F G C", "C6/1 E6/1 C6/1 A5/1 | F5/1 A5/1 C6/2 | B5/0.5 C6/0.5 D6/1 G5/2 | C6/4"]}},
@@ -71,32 +71,32 @@ window.DATA = (() => {
       A: ["D G D A", "D5/0.5 F#5/0.5 A5/1 F#5/0.5 A5/0.5 D6/1 | B5/1 G5/1 D5/2 | F#5/0.5 G5/0.5 A5/1 D6/1 A5/1 | E5/0.5 F#5/0.5 G5/1 A5/2"],
       B: ["Bm G D A", "B5/1 D6/1 F#6/1 D6/1 | G6/1 E6/1 B5/2 | A5/1 D6/1 F#6/1 E6/1 | C#6/3 -/1"],
       C: ["G A D D", "B5/0.5 D6/0.5 G6/1 F#6/0.5 E6/0.5 D6/1 | C#6/0.5 E6/0.5 A6/1 G6/0.5 E6/0.5 C#6/1 | D6/1 A5/1 F#5/1 A5/1 | D6/4"]}},
-    adulto_casa: {bpm: 100, style: "swing", play: "piano", mood: "Casa", form: "A B A B C", parts: {
+    adulto_casa: {bpm: 104, style: "urbano", play: "epiano", mood: "Casa", form: "A B A B C", parts: {
       A: ["C Am Dm G", "E5/1 G5/1 C6/1.5 B5/0.5 | A5/1 C6/1 E6/2 | D6/1 C6/1 A5/1 F5/1 | G5/3 -/1"],
       B: ["F G Em Am", "A5/1 C6/1 F6/1 E6/1 | D6/1 B5/1 G5/2 | G5/1 B5/1 E6/1 D6/1 | C6/3 -/1"],
       C: ["Dm G C C", "F5/1 A5/1 D6/1 C6/1 | B5/1 D6/1 G6/2 | E6/1 D6/1 C6/1 G5/1 | C6/4"]}},
 
-    meia_peso: {bpm: 100, style: "balada", play: "piano", mood: "Peso", form: "A B A B A C", parts: {
+    meia_peso: {bpm: 84, style: "beatles", play: "piano", mood: "Peso", form: "A B A B A C", parts: {
       A: ["Dm Bb F C", "D6/1 C6/1 A5/2 | Bb5/1 A5/1 F5/2 | A5/1 C6/1 F6/1 E6/1 | E6/3 -/1"],
       B: ["Gm Dm A Dm", "G5/1 Bb5/1 D6/2 | F6/1 E6/1 D6/2 | C#6/1 E6/1 A6/1 G6/1 | F6/3 -/1"],
       C: ["Bb C Dm Dm", "D6/1 F6/1 Bb5/2 | C6/1 E6/1 G6/2 | F6/1 D6/1 A5/1 F5/1 | D5/4"]}},
-    meia_calma: {bpm: 96, style: "lofi", play: "epiano", mood: "Calmaria", form: "A B A B A C", parts: {
+    meia_calma: {bpm: 80, style: "jazz", play: "sax", mood: "Calmaria", form: "A B A B A C", parts: {
       A: ["Bb Gm Eb F", "D6/1 F6/1 Bb5/2 | D6/1 Bb5/1 G5/2 | G5/1 Bb5/1 Eb6/1 D6/1 | C6/3 -/1"],
       B: ["Eb F Dm Gm", "Eb6/1 D6/1 C6/1 Bb5/1 | A5/1 C6/1 F6/2 | F6/1 D6/1 A5/1 D6/1 | G6/3 -/1"],
       C: ["Eb F Bb Bb", "G6/1 F6/1 Eb6/1 Bb5/1 | C6/1 F6/1 A5/2 | Bb5/1 D6/1 F6/1 D6/1 | Bb5/4"]}},
-    meia_festa: {bpm: 132, style: "swing", play: "sax", mood: "Festa", form: "A A B A C B C", parts: {
+    meia_festa: {bpm: 144, style: "swing", play: "sax", mood: "Festa", form: "A A B A C B C", parts: {
       A: ["F Dm Gm C", "C6/0.5 A5/0.5 F5/1 A5/1 C6/1 | D6/1 F6/1 D6/2 | Bb5/0.5 G5/0.5 D5/1 G5/1 Bb5/1 | C6/2 E6/2"],
       B: ["Bb C Am Dm", "D6/1 Bb5/1 F5/1 Bb5/1 | E6/1 C6/1 G5/2 | C6/1 A5/0.5 C6/0.5 E6/1 A5/1 | D6/3 -/1"],
       C: ["Gm C F F", "G5/0.5 Bb5/0.5 D6/1 G6/1 F6/1 | E6/1 C6/1 G5/1 E5/1 | F5/1 A5/1 C6/1 E6/1 | F6/4"]}},
 
-    velho_companhia: {bpm: 72, style: "velho", play: "piano", mood: "Companhia", vel: 0.9, form: "A B A B C", parts: {
+    velho_companhia: {bpm: 72, style: "classico", play: "piano", mood: "Companhia", vel: 0.9, form: "A B A B C", parts: {
       A: ["F C Dm Bb", "C6/2 A5/2 | G5/2 E5/2 | F5/1 A5/1 D6/2 | D6/2 F5/2"],
       B: ["Bb F C F", "F5/1 Bb5/1 D6/2 | C6/1 A5/1 F5/2 | E5/1 G5/1 C6/2 | A5/4"],
       C: ["Dm Bb C F", "A5/2 F5/2 | D6/2 Bb5/2 | G5/2 E5/2 | F5/4"]}},
-    velho_solidao: {bpm: 64, style: "velho", play: "caixinha", mood: "Solidão", vel: 0.8, form: "A B A B", parts: {
+    velho_solidao: {bpm: 66, style: "classico", play: "flauta", mood: "Solidão", vel: 0.8, form: "A B A B", parts: {
       A: ["Am Em F C", "E5/2 A5/2 | G5/2 B5/2 | A5/1 C6/1 F5/2 | E5/4"],
       B: ["Dm Am E Am", "F5/2 A5/2 | C6/2 E5/2 | G#5/2 B5/2 | A5/4"]}},
-    velho_saudade: {bpm: 60, style: "saudade", play: "piano", mood: "Saudade", vel: 0.85, form: "A B A C", parts: {
+    velho_saudade: {bpm: 60, style: "classico", play: "piano", mood: "Saudade", vel: 0.85, form: "A B A C", parts: {
       A: ["Dm Bb F A", "A5/2 D6/2 | F5/2 Bb5/2 | C6/1 A5/1 F5/2 | E5/4"],
       B: ["Gm Dm Bb A", "G5/2 Bb5/2 | A5/2 F5/2 | D6/1 C6/1 Bb5/2 | C#6/4"],
       C: ["Dm Bb Gm A Dm Dm", "F5/2 A5/2 | D6/2 F6/2 | E6/1 D6/1 Bb5/2 | A5/3 -/1 | D6/2 A5/2 | D5/4"]}},

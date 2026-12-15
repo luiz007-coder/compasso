@@ -67,10 +67,10 @@ window.I18N = (() => {
       freeRules: "Acertos seguidos aumentam o multiplicador e acendem o palco. Gente nova sobe no palco com o tempo.",
       records: "RECORDES", noRecord: "—", score: "PONTOS", breath: "fôlego", showOver: "FIM DO SHOW", newRecord: "NOVO RECORDE!", record: "recorde: {0}",
       playAgain: "DE NOVO", freeTime: "tempo", freeBpm: "BPM máximo", freeCombo: "maior sequência", joined: "{0} SUBIU NO PALCO", outBreath: "acabou o fôlego",
-      calTitle: "AJUSTAR O SOM", calHow: "Escute a batida e aperte junto com ela: ESPAÇO, clique ou A no controle. Não olhe pra tela, só escute.",
-      calStart: "COMEÇAR", calAgain: "TESTAR DE NOVO", calSave: "USAR ESSE", calZero: "ZERAR", calEarly: "cedo", calLate: "tarde",
-      calNow: "atraso atual: {0} ms", calResult: "seu atraso: {0} ms", calTaps: "{0} de {1}", calBt: "Fone bluetooth tem mais atraso.",
-      calSaved: "salvo!", calListen: "escute...",
+      calTitle: "AJUSTAR O SOM", calHow: "Espere a contagem e aperte junto com a batida: ESPAÇO, clique ou A no controle. O resultado é salvo sozinho.",
+      calStart: "COMEÇAR", calAgain: "DE NOVO", calZero: "ZERAR", calEarly: "cedo", calLate: "tarde",
+      calNow: "atraso atual: {0} ms", calDone: "Pronto! Atraso de {0} ms salvo.", calFail: "Não deu pra medir. Tenta de novo, no ritmo.", calTaps: "{0} de {1}", calBt: "Fone bluetooth tem mais atraso.",
+      calCount: "escute...", calGo: "agora, junto!",
       newsTitle: "VERSÕES"
     },
     en: {
@@ -140,10 +140,10 @@ window.I18N = (() => {
       freeRules: "Hit streaks raise the multiplier and light up the stage. New people join the stage over time.",
       records: "RECORDS", noRecord: "—", score: "SCORE", breath: "breath", showOver: "SHOW'S OVER", newRecord: "NEW RECORD!", record: "record: {0}",
       playAgain: "AGAIN", freeTime: "time", freeBpm: "top BPM", freeCombo: "longest streak", joined: "{0} JOINED THE STAGE", outBreath: "out of breath",
-      calTitle: "ADJUST THE SOUND", calHow: "Listen to the beat and press along with it: SPACE, click or A on the controller. Don't look at the screen, just listen.",
-      calStart: "START", calAgain: "TEST AGAIN", calSave: "USE THIS", calZero: "RESET", calEarly: "early", calLate: "late",
-      calNow: "current delay: {0} ms", calResult: "your delay: {0} ms", calTaps: "{0} of {1}", calBt: "Bluetooth headphones have more delay.",
-      calSaved: "saved!", calListen: "listen...",
+      calTitle: "ADJUST THE SOUND", calHow: "Wait for the count and press along with the beat: SPACE, click or A on the controller. The result saves itself.",
+      calStart: "START", calAgain: "AGAIN", calZero: "RESET", calEarly: "early", calLate: "late",
+      calNow: "current delay: {0} ms", calDone: "Done! {0} ms delay saved.", calFail: "Couldn't measure it. Try again, on the beat.", calTaps: "{0} of {1}", calBt: "Bluetooth headphones have more delay.",
+      calCount: "listen...", calGo: "now, together!",
       newsTitle: "VERSIONS"
     }
   };

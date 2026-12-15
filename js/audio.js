@@ -19,7 +19,7 @@ window.AUD = (() => {
       musBus.connect(toneF); toneF.connect(master); sfxBus.connect(master);
       const lc = ac.createDynamicsCompressor();
       lc.threshold.value = -22; lc.knee.value = 8; lc.ratio.value = 4; lc.attack.value = 0.008; lc.release.value = 0.3;
-      leadBus = ac.createGain(); leadBus.connect(lc); lc.connect(musBus);
+      leadBus = ac.createGain(); leadBus.gain.value = 0.6; leadBus.connect(lc); lc.connect(musBus);
       backBus = ac.createGain(); backBus.connect(musBus);
       noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       { const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
@@ -125,7 +125,7 @@ window.AUD = (() => {
     guita: (m, t, dur, v = 1) => [0, 7, 12].forEach(k => voice(t, {freq: mtof(m + k), dur, a: 0.003, d: dur, gain: 0.05 * v,
       cut: 2800, out: dist, parts: [[1, 1, "sawtooth"], [1, 0.7, "square", 8]]})),
     toy: (m, t, dur, v = 1) => voice(t, {freq: mtof(m), dur: Math.max(dur, 0.2), a: 0.002, d: 0.5, s: 0.2, r: 0.3, gain: 0.16 * v,
-      cut: 6000, cutEnd: 2000, send: 0.3, parts: [[1, 1, "square"], [2, 0.3, "sine"], [4, 0.15, "sine"]]}),
+      cut: 3000, cutEnd: 1200, send: 0.3, parts: [[1, 1, "triangle"], [2, 0.25, "sine"], [4, 0.08, "sine"]]}),
     guitLead: (m, t, dur, v = 1) => voice(t, {freq: mtof(m), dur: Math.max(dur, 0.2), a: 0.004, d: 0.4, s: 0.7, r: 0.25, gain: 0.09 * v,
       cut: 3400, q: 2, out: dist, vib: [5.5, 18], parts: [[1, 1, "sawtooth"], [2, 0.4, "square", 5]]}),
     bell: (m, t, dur, v = 1) => voice(t, {freq: mtof(m), dur: Math.max(dur, 0.4), a: 0.003, d: 1.6, s: 0.25, r: 1.2, gain: 0.16 * v,
@@ -149,6 +149,13 @@ window.AUD = (() => {
     ride: (t, v = 1) => { noise(t, 0.28, 0.035 * v, "highpass", 6500); voice(t, {freq: 4300, dur: 0.25, d: 0.25, gain: 0.012 * v, type: "square", cut: 9000}); },
     brush: (t, v = 1) => noise(t, 0.2, 0.025 * v, "bandpass", 3200),
     lamento: (m, t, dur, v = 1) => { INST.piano(m, t, dur + 0.6, v * 0.42); return INST.violino(m, t + 0.03, dur * 1.02, v * 2.3); },
+    pizz: (m, t, dur, v = 1) => voice(t, {freq: mtof(m), dur: 0.3, a: 0.002, d: 0.3, gain: 0.12 * v,
+      cut: 2600, cutEnd: 700, cutT: 0.2, send: 0.3, parts: [[1, 1, "triangle"], [2, 0.2, "sine"]]}),
+    block: (t, v = 1, f = 900) => voice(t, {freq: f, dur: 0.05, d: 0.05, gain: 0.05 * v, type: "sine", cut: 4000}),
+    tom: (t, m, v = 1) => { const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(mtof(m), t); o.frequency.exponentialRampToValueAtTime(mtof(m) * 0.6, t + 0.25);
+      g.gain.setValueAtTime(0.22 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(g); g.connect(OUT || musBus); o.start(t); o.stop(t + 0.32); },
     rim: t => voice(t, {freq: 1700, dur: 0.03, d: 0.03, gain: 0.08, type: "square", cut: 3000}),
     crackle: t => { for (let k = 0; k < 3; k++) noise(t + Math.random() * 0.2, 0.004, 0.05 * Math.random(), "highpass", 3000); },
     kick: (t, v = 1) => { const o = ac.createOscillator(), g = ac.createGain();
@@ -162,7 +169,7 @@ window.AUD = (() => {
   };
 
   const LOUD = {piano: 0.48, bell: 0.82, caixinha: 3, epiano: 1.95, flauta: 0.7, guitLead: 1.5, leadSq: 1.45, pluck: 1.15, sax: 1.65, toy: 1.05, xiloLead: 1.1};
-  const BACKVOL = {caixa: 2.6, marcha: 1.25, rock: 1, dream: 1.2, pop: 0.85, punk: 1, eletro: 1.25, warm: 0.9, folk: 0.62, swing: 0.68, balada: 0.9, lofi: 0.92, velho: 0.85, saudade: 1.5, requiem: 1.1};
+  const BACKVOL = {brinca: 4, urbano: 0.85, beatles: 0.85, jazz: 0.95, classico: 2, caixa: 2.6, marcha: 1.25, rock: 1, dream: 1.2, pop: 0.85, punk: 1, eletro: 1.25, warm: 0.9, folk: 0.62, swing: 0.68, balada: 0.9, lofi: 0.92, velho: 0.85, saudade: 1.5, requiem: 1.1};
   function lead(kind, m, t, dur, v = 1) {
     if (!ac) return null;
     const prev = OUT; OUT = leadBus;
@@ -266,13 +273,53 @@ window.AUD = (() => {
       if (i === 6) INST.bass(fi - 12, t, e8 * 1.8, v * 0.8);
     },
     marcha(t, i, [r, th, fi], e8, v, last) {
-      if (last) { if (i === 0) { INST.tuba(r - 12, t, e8 * 6, v); INST.kick(t, 0.6); [r, th, fi].forEach(m => INST.pluck(m + 12, t, e8 * 2, v * 0.5)); } return; }
-      if (i === 0) INST.tuba(r - 12, t, e8 * 1.6, v); if (i === 4) INST.tuba(fi - 24, t, e8 * 1.6, v);
-      if (i === 2 || i === 6) [th, fi, r + 12].forEach(m => INST.pluck(m + 12, t, e8 * 0.6, v * 0.35));
-      if (i === 0 || i === 4) INST.kick(t, 0.45);
-      if (i === 2 || i === 6) INST.snare(t, 0.4);
-      if (i === 7) { INST.snare(t, 0.18); INST.snare(t + e8 / 2, 0.22); }
-      INST.shaker(t, i % 2 ? 0.5 : 0.9);
+      if (last) { if (i === 0) { INST.tuba(r - 12, t, e8 * 6, v * 0.8); [r, th, fi].forEach((m, k) => INST.pizz(m + 12, t + k * 0.05, e8 * 2, v * 0.7)); } return; }
+      if (i === 0) INST.tuba(r - 12, t, e8 * 1.2, v * 0.8); if (i === 4) INST.tuba(fi - 24, t, e8 * 1.2, v * 0.8);
+      if (i === 2 || i === 6) [th, fi, r + 12].forEach(m => INST.pizz(m + 12, t, e8, v * 0.45));
+      if (i % 2 === 1) INST.block(t, i === 7 ? 1 : 0.6, i === 7 ? 1200 : 900);
+      if (i === 7) INST.xilo([r, th, fi][Math.random() * 3 | 0] + 24, t + e8 / 2, e8, v * 0.35);
+      INST.shaker(t, i % 2 ? 0.35 : 0.6);
+    },
+    brinca(t, i, [r, th, fi], e8, v, last) {
+      if (last) { if (i === 0) { INST.bass(r - 12, t, e8 * 8, v * 0.8); [r, th, fi, r + 12].forEach((m, k) => INST.xilo(m + 24, t + k * 0.09, e8, v * 0.45)); } return; }
+      if (i === 0 || i === 4) INST.bass((i ? fi : r) - 12, t, e8 * 1.4, v * 0.8);
+      if (i === 2 || i === 6) [th, fi, r + 12].forEach(m => INST.pizz(m + 12, t, e8, v * 0.4));
+      if (i === 3 || i === 7) INST.block(t, 0.7, i === 3 ? 800 : 1100);
+      INST.caixinha([r, th, fi, th + 12, r + 12, fi, th, fi][i] + 24, t, e8, v * 0.32);
+    },
+    urbano(t, i, [r, th, fi], e8, v, last) {
+      const sv = th - r === 3 ? r + 10 : r + 11;
+      if (last) { if (i === 0) { INST.bass(r - 12, t, e8 * 8, v); [th, fi, sv, r + 14].forEach((m, k) => INST.epiano(m + 12, t + k * 0.02, e8 * 7, v * 0.8)); } return; }
+      if (i === 0 || i === 3 || i === 5) INST.kick(t, 0.6);
+      if (i === 2 || i === 6) INST.snare(t, 0.35);
+      INST.hat(t, i % 2 ? 0.45 : 0.75); INST.hat(t + e8 / 2, 0.3);
+      if (i === 0 || i === 3) INST.bass(r - 12, t, e8 * 1.5, v); if (i === 6) INST.bass(fi - 12, t, e8, v); if (i === 7) INST.bass(sv - 12, t, e8, v * 0.8);
+      if (i === 1 || i === 4) [th, fi, sv].forEach(m => INST.epiano(m + 12, t, e8 * 1.4, v * 0.55));
+      if (i % 2 === 0) INST.block(t + e8 / 2, 0.35, 2400);
+    },
+    beatles(t, i, [r, th, fi], e8, v, last) {
+      if (i === 0) INST.cordas(th + 12, t, e8 * 7.8, v * 0.35);
+      if (last) { if (i === 0) { INST.bass(r - 12, t, e8 * 8, v); [r, th, fi, r + 12].forEach((m, k) => INST.piano(m + 12, t + k * 0.02, e8 * 8, v * 0.3)); INST.kick(t, 0.6); } return; }
+      if (i % 2 === 0) [r + 12, th + 12, fi + 12].forEach(m => INST.piano(m, t, e8 * 1.8, v * (i === 0 ? 0.26 : 0.18)));
+      if (i === 0) INST.bass(r - 12, t, e8 * 2.5, v); if (i === 3) INST.bass(fi - 12, t, e8, v * 0.9); if (i === 4) INST.bass(r - 12, t, e8 * 1.5, v); if (i === 6) INST.bass(th - 12, t, e8 * 1.5, v * 0.9);
+      if (i === 0 || i === 5) INST.kick(t, 0.6);
+      if (i === 2 || i === 6) { INST.snare(t, 0.45); INST.shaker(t, 1); }
+      INST.hat(t, i % 2 ? 0.35 : 0.55);
+      if (i === 7 && Math.random() < 0.25) { INST.tom(t, 57, 0.8); INST.tom(t + e8 / 2, 50, 0.8); }
+    },
+    jazz(t, i, [r, th, fi], e8, v, last) {
+      const sv = th - r === 3 ? r + 10 : r + 11, sw = i % 2 ? e8 * 0.34 : 0, voic = [th, sv, r + 14].map(m => m + 12);
+      if (last) { if (i === 0) { INST.bass(r - 12, t, e8 * 8, v); voic.forEach((m, k) => INST.epiano(m, t + k * 0.04, e8 * 7, v * 0.8)); INST.brush(t, 0.8); } return; }
+      if (i % 2 === 0) INST.bass([r, th, fi, sv][i / 2] - 12, t, e8 * 1.7, v * 1.05);
+      if (i === 0) voic.forEach((m, k) => INST.epiano(m, t + k * 0.015, e8 * 3, v * 0.6));
+      if (i === 5) voic.forEach(m => INST.epiano(m, t + sw, e8 * 2, v * 0.45));
+      INST.brush(t + sw, i % 2 ? 0.45 : 0.8);
+      if (i === 2 || i === 6) INST.ride(t, 0.5);
+    },
+    classico(t, i, [r, th, fi], e8, v, last) {
+      if (i === 0) { INST.cordas(th + 12, t, e8 * 7.8, v * 0.45); INST.cordas(fi + 12, t, e8 * 7.8, v * 0.4); INST.cello(r - 12, t, e8 * (last ? 10 : 7.8), v * 0.8); }
+      if (last) { if (i === 0) [r, th, fi, r + 12].forEach((m, k) => INST.piano(m, t + k * 0.1, e8 * 8, v * 0.22)); return; }
+      INST.piano([r, fi, th, fi][i % 4], t, e8 * 1.6, v * (i % 4 ? 0.14 : 0.2));
     },
     punk(t, i, [r, th, fi], e8, v, last) {
       if (last) { if (i === 0) { INST.guita(r, t, e8 * 8, v * 1.1); INST.kick(t); INST.bassSaw(r - 12, t, e8 * 6, v); } return; }
@@ -285,10 +332,11 @@ window.AUD = (() => {
     swing(t, i, [r, th, fi], e8, v, last) {
       const sw = i % 2 ? e8 * 0.34 : 0;
       if (last) { if (i === 0) { INST.bass(r - 12, t, e8 * 8, v); [th, fi, r + 12, th + 12].forEach((m, k) => INST.epiano(m, t + k * 0.03, e8 * 7, v)); INST.ride(t, 1.2); } return; }
+      const sv = th - r === 3 ? r + 10 : r + 11;
       if (i % 2 === 0) { const walk = [r, th, fi, fi + 1][i / 2]; INST.bass(walk - 12, t, e8 * 1.7, v * 1.1); }
       if ([0, 2, 3, 4, 6, 7].includes(i)) INST.ride(t + sw, i % 2 ? 0.7 : 1);
       if (i === 2 || i === 6) INST.hat(t, 0.6);
-      if (i === 3 || i === 7) [th, fi, r + 12].forEach(m => INST.epiano(m + 12, t + sw, e8 * 1.2, v * 0.6));
+      if (i === 3 || i === 7) [th, sv, r + 14].forEach(m => INST.epiano(m + 12, t + sw, e8 * 1.2, v * 0.6));
       if (i === 5) INST.snare(t + sw, 0.15);
     },
     saudade(t, i, [r, th, fi], e8, v, last) {

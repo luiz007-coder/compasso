@@ -815,6 +815,7 @@ addEventListener("pointerdown", e => {
   } else hitNext("p" + e.pointerId);
 }, {passive: false});
 addEventListener("pointerup", e => release("p" + e.pointerId));
+addEventListener("keyup", e => { if (current === "calib" && e.code === "Space") e.preventDefault(); });
 addEventListener("pointercancel", e => release("p" + e.pointerId));
 addEventListener("keydown", e => {
   if (current === "splash") { leaveSplash(); return; }
@@ -825,7 +826,7 @@ addEventListener("keydown", e => {
     else if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); hitNext("k" + e.code); }
     return;
   }
-  if (current === "calib" && CAL.on && (e.code === "Space" || e.code === "Enter")) { e.preventDefault(); if (!e.repeat) calTap(); return; }
+  if (current === "calib" && (e.code === "Space" || e.code === "Enter") && (CAL.on || document.activeElement === document.body)) { e.preventDefault(); if (!e.repeat) CAL.on ? calTap() : calStart(); return; }
   if (current === "pause" && e.code === "Escape") { resumeGame(); return; }
   if (current === "card" && (e.code === "Space" || e.code === "Enter")) { e.preventDefault(); beginSong(); return; }
   if (current === "choice" && /^Digit[1-3]$/.test(e.code)) { const b = $("chOpts").children[+e.code.slice(5) - 1]; b && b.click(); return; }
@@ -1098,55 +1099,66 @@ function renderPadStatus() {
   $("lpad").innerHTML = IN.connected ? T("lpadOn", IN.padType() === "ps" ? "PlayStation" : "Xbox") : T("lpadOff");
 }
 
-const CAL = {on: false, t0: 0, spb: 60 / 92, next: 0, taps: [], need: 10, res: null, flash: 0, timer: null};
+const CAL = {on: false, phase: "idle", t0: 0, spb: 0.75, next: 0, taps: [], need: 12, count: 4, res: null, fail: false, flash: 0, timer: null};
 const calCv = $("calCv"), calX = calCv.getContext("2d");
 function calOpen() { stopMenuMusic(); A.init(); A.resume(); calReset(); show("calib"); }
 function calReset() {
-  CAL.on = false; clearInterval(CAL.timer); CAL.timer = null; CAL.taps = []; CAL.res = null;
-  $("bCalUse").hidden = true; $("bCalGo").textContent = T("calStart"); calText();
+  CAL.on = false; CAL.phase = "idle"; clearInterval(CAL.timer); CAL.timer = null; CAL.taps = []; CAL.res = null; CAL.fail = false;
+  $("bCalGo").textContent = T("calStart"); calText();
 }
 function calText() {
-  $("calTxt").textContent = CAL.on ? T("calListen") + " " + T("calTaps", Math.min(CAL.taps.length, CAL.need), CAL.need)
-    : CAL.res != null ? T("calResult", (CAL.res > 0 ? "+" : "") + CAL.res) : "";
-  paintLat();
+  const t = CAL.phase === "count" ? T("calCount") : CAL.phase === "tap" ? T("calGo") + " " + T("calTaps", Math.min(CAL.taps.length, CAL.need), CAL.need)
+    : CAL.fail ? T("calFail") : CAL.res != null ? T("calDone", (CAL.res > 0 ? "+" : "") + CAL.res) : "";
+  $("calTxt").textContent = t; paintLat();
 }
 function calStart() {
   calReset(); A.init(); A.resume();
-  CAL.on = true; CAL.t0 = A.now() + 0.6; CAL.next = 0; $("bCalGo").textContent = T("calAgain");
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  CAL.on = true; CAL.phase = "count"; CAL.t0 = A.now() + 0.6; CAL.next = 0; $("bCalGo").textContent = T("calAgain");
   CAL.timer = setInterval(() => {
     while (CAL.t0 + CAL.next * CAL.spb < A.now() + 0.3) { A.metro(CAL.t0 + CAL.next * CAL.spb, CAL.next % 4 === 0); CAL.next++; }
-    if (CAL.next > CAL.need + 14) calFinish();
-  }, 40);
+    if (CAL.phase === "count" && A.now() > CAL.t0 + (CAL.count - 0.5) * CAL.spb) { CAL.phase = "tap"; calText(); }
+    if (CAL.next > CAL.count + CAL.need + 8) calFinish();
+  }, 30);
   calText();
 }
 function calTap() {
   if (!CAL.on) return;
-  const now = A.now(), b = Math.floor((now - CAL.t0) / CAL.spb + 0.3), off = now - (CAL.t0 + b * CAL.spb);
+  const now = A.now(), b = Math.floor((now - CAL.t0) / CAL.spb + 0.35), off = now - (CAL.t0 + b * CAL.spb);
   CAL.flash = 1;
-  if (b < 1) return;
+  if (b < CAL.count) return;
   CAL.taps.push(off); calText();
   if (CAL.taps.length >= CAL.need) calFinish();
 }
+const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
 function calFinish() {
-  CAL.on = false; clearInterval(CAL.timer); CAL.timer = null;
-  const s2 = CAL.taps.slice(2).sort((a, b) => a - b);
-  if (s2.length >= 4) { CAL.res = Math.round(clamp(s2[s2.length >> 1] * 1000, -150, 400)); $("bCalUse").hidden = false; }
+  CAL.on = false; CAL.phase = "done"; clearInterval(CAL.timer); CAL.timer = null;
+  const use = CAL.taps.slice(2), m = median(use), ok = use.filter(o => Math.abs(o - m) < 0.12);
+  if (ok.length >= 5) { CAL.res = Math.round(clamp(median(ok) * 1000, -150, 400)); OPT.lat = CAL.res; saveOpt(); A.sfx("choose"); }
+  else CAL.fail = true;
   calText();
 }
 function calPaint(dt) {
-  const c = calX, W2 = 160, H2 = 64, mid = 80, sc2 = 60 / 250;
+  const c = calX, W2 = 240, H2 = 120, cx = 120, cy = 44, sc2 = 100 / 300;
   c.fillStyle = "#07051a"; c.fillRect(0, 0, W2, H2);
-  for (let k = 0; k < CAL.need; k++) { const x = mid - CAL.need * 4 + k * 8 + 2; c.fillStyle = k < CAL.taps.length ? "#ffcf6b" : "#3b2f6b"; c.fillRect(x, 6, 5, 5); }
-  c.fillStyle = "#3b2f6b"; c.fillRect(20, 38, 120, 1);
-  for (let ms = -250; ms <= 250; ms += 50) { const x = Math.round(mid + ms * sc2); c.fillStyle = ms ? "#3b2f6b" : "#9b93b8"; c.fillRect(x, ms ? 35 : 31, 1, ms ? 7 : 15); }
-  const lat = OPT.lat || 0; c.fillStyle = "#7ad8ff"; const lx2 = Math.round(mid + clamp(lat, -250, 250) * sc2); c.fillRect(lx2 - 1, 44, 3, 2); c.fillRect(lx2, 46, 1, 2);
-  CAL.taps.forEach((o, k) => { const x = Math.round(mid + clamp(o * 1000, -250, 250) * sc2); c.fillStyle = k < 2 ? "#5a4a96" : "#ff7aa8"; c.fillRect(x - 1, 22 + (k % 4) * 3, 3, 2); });
-  if (CAL.res != null) { const x = Math.round(mid + clamp(CAL.res, -250, 250) * sc2); c.fillStyle = "#ffcf6b"; c.fillRect(x - 2, 50, 5, 1); c.fillRect(x - 1, 51, 3, 1); c.fillRect(x, 52, 1, 1); c.fillRect(x, 28, 1, 22); }
-  if (CAL.flash > 0) { R.ring(c, 14, 22, 5 + Math.round((1 - CAL.flash) * 5), "#ffcf6b", CAL.flash); CAL.flash = Math.max(0, CAL.flash - dt * 3); }
-  if (CAL.on) { const ph = ((A.now() - CAL.t0) / CAL.spb) % 1; R.disc(c, 146, 22, 2, "#9b93b8", ph < 0 ? 0.2 : 0.25); }
+  const lat = A.lat, beatF = CAL.on ? (A.now() - lat - CAL.t0) / CAL.spb : -1, bi = Math.floor(beatF), ph = beatF - bi;
+  const pulse = CAL.on && bi >= 0 && ph < 0.35 ? 1 - ph / 0.35 : 0;
+  const counting = CAL.phase === "count", base = counting ? "#7ad8ff" : CAL.phase === "tap" ? "#ffcf6b" : "#3b2f6b";
+  R.disc(c, cx, cy, 20 + Math.round(pulse * 4), "#1c1540", 1);
+  R.ring(c, cx, cy, 20 + Math.round(pulse * 4), base, 0.5 + pulse * 0.5);
+  if (pulse > 0) R.disc(c, cx, cy, Math.round(6 + pulse * 10), base, 0.25 + pulse * 0.5);
+  if (CAL.flash > 0) { R.ring(c, cx, cy, 24 + Math.round((1 - CAL.flash) * 12), "#ff7aa8", CAL.flash); CAL.flash = Math.max(0, CAL.flash - dt * 3); }
+  c.textAlign = "center"; c.textBaseline = "middle"; c.font = "8px 'Press Start 2P', monospace";
+  if (counting && bi >= 0) { c.fillStyle = "#e9e6f5"; c.fillText(String(CAL.count - bi), cx, cy + 1); }
+  else if (CAL.phase === "tap") { c.fillStyle = "#e9e6f5"; c.fillText(Math.min(CAL.taps.length, CAL.need) + "/" + CAL.need, cx, cy + 1); }
+  else if (CAL.phase === "done" && CAL.res != null) { c.fillStyle = "#ffcf6b"; c.fillText((CAL.res > 0 ? "+" : "") + CAL.res, cx, cy + 1); }
+  const ly = 96;
+  c.fillStyle = "#3b2f6b"; c.fillRect(20, ly, 200, 1);
+  for (let ms = -300; ms <= 300; ms += 50) { const x = Math.round(cx + ms * sc2); c.fillStyle = ms ? "#3b2f6b" : "#9b93b8"; c.fillRect(x, ms ? ly - 3 : ly - 8, 1, ms ? 7 : 17); }
+  CAL.taps.forEach((o, k) => { const x = Math.round(cx + clamp(o * 1000, -300, 300) * sc2); c.fillStyle = k < 2 ? "#5a4a96" : "#ff7aa8"; c.fillRect(x - 1, ly - 14 + (k % 4) * 2, 3, 2); });
+  const lx2 = Math.round(cx + clamp(OPT.lat || 0, -300, 300) * sc2); c.fillStyle = "#7ad8ff"; c.fillRect(lx2 - 2, ly + 6, 5, 2); c.fillRect(lx2 - 1, ly + 4, 3, 2); c.fillRect(lx2, ly + 2, 1, 2);
 }
 $("bCalGo").addEventListener("click", e => { e.stopPropagation(); A.sfx("click"); calStart(); });
-$("bCalUse").addEventListener("click", () => { if (CAL.res == null) return; OPT.lat = CAL.res; saveOpt(); A.sfx("choose"); paintLat(); $("calTxt").textContent = T("calResult", (CAL.res > 0 ? "+" : "") + CAL.res) + " · " + T("calSaved"); });
 $("bLatM").addEventListener("click", () => { OPT.lat = clamp((OPT.lat || 0) - 5, -150, 400); saveOpt(); A.sfx("click"); paintLat(); });
 $("bLatP").addEventListener("click", () => { OPT.lat = clamp((OPT.lat || 0) + 5, -150, 400); saveOpt(); A.sfx("click"); paintLat(); });
 $("bLatZ").addEventListener("click", () => { OPT.lat = 0; saveOpt(); A.sfx("click"); paintLat(); });
