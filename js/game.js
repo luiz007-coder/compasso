@@ -142,7 +142,7 @@ function makeNotes(i, song, nLanes, lanes) {
   const ch = D.CHAPTERS[i], f = G.flags;
   const ok = c => !((c === "pet" && !f.pet) || (c === "amizade" && !f.friend && i > 1) || (c === "amor" && !f.partner && i !== 1) || (c === "filho" && !f.child));
   const weights = {}; for (const [c, w] of Object.entries(ch.weights)) if (ok(c)) weights[c] = w;
-  return layNotes(song, {weights, holdMin: ch.holdMin, nLanes, lanes, off: 0, pos: {x: 0.5, y: 0.36, ang: -0.6, freeAt: -1, lastT: -9}, skip: song.skip = []});
+  return layNotes(song, {weights, holdMin: ch.holdMin, nLanes, lanes, off: 0, pos: {x: 0.5, y: 0.36, ang: -0.6, freeAt: -1, lastT: -9}});
 }
 function layNotes(song, o) {
   const spb = 60 / song.bpm, minGap = o.lanes ? DIFFS[OPT.diff].gap : Math.max(0.3, DIFFS[OPT.diff].gap * 1.2), weights = o.weights, nLanes = o.nLanes;
@@ -151,7 +151,7 @@ function layNotes(song, o) {
   const out = [], ps = o.pos;
   for (const n of song.notes) {
     const t = o.off + n.beat * spb;
-    if (t < ps.freeAt - 0.01 || t - ps.lastT < minGap) { if (o.skip) o.skip.push(n); continue; }
+    if (t < ps.freeAt - 0.01 || t - ps.lastT < minGap) continue;
     const hold = n.dur >= o.holdMin, end = t + n.dur * spb * (hold ? 0.8 : 1);
     ps.freeAt = hold ? end + 0.05 : t + 0.01; ps.lastT = t;
     for (let tries = 0; tries < 20; tries++) {
@@ -232,7 +232,7 @@ function beginSong() {
     counts: {perfect: 0, good: 0, ok: 0, miss: 0}, pts: 0, judged: 0, combo: 0, maxCombo: 0, paused: false, done: false,
     endT: song.chords.length * 4 * spb, amp: laneKeys.map(() => 0), press: laneKeys.map(() => 0), sparks: [],
     snap: {life: G.life.length, cats: JSON.parse(JSON.stringify(G.cats))}};
-  A.playBacking({...song, melody: song.skip, lead: song.play, leadVel: 0.6}, t0, new Set(layers));
+  A.playBacking({...song, melody: song.notes, lead: "guide"}, t0, new Set(layers));
   $("hChap").textContent = tr(ch.name); $("hMult").textContent = ""; $("hAcc").textContent = "100%"; $("hCombo").textContent = ""; $("hProg").style.width = "0";
   $("hProg").parentElement.classList.remove("breath"); $("hProg").style.background = "";
   if (lanes) buildLaneUI();
@@ -299,14 +299,13 @@ function judge(n, res, tnow) {
   cv.style.filter = "saturate(" + (0.4 + 0.6 * acc).toFixed(2) + ")";
 }
 function playNote(midi, dur, vel) {
-  const f = A.INST[P.song.play] || A.INST.piano;
-  return f(midi, A.now(), dur, vel) || null;
+  return A.lead(P.song.play, midi, A.now(), dur, vel);
 }
 function hitNote(n, dt, src) {
   const res = dt <= P.win[0] + 0.015 ? "perfect" : dt <= P.win[1] + 0.02 ? "good" : "ok";
-  const vel = res === "perfect" ? 1 : res === "good" ? 0.85 : 0.7;
+  const vel = res === "perfect" ? 1 : res === "good" ? 0.94 : 0.88;
   if (n.hold) { n.st = 1; n.res0 = res; n.by = src; n.v = playNote(n.midi, n.end - n.t + 0.6, vel); }
-  else { n.st = 2; playNote(n.midi, Math.min(n.dur, 1.6), vel); judge(n, res, songTime()); }
+  else { n.st = 2; playNote(n.midi, clamp(n.dur, 0.45, 1.6), vel); judge(n, res, songTime()); }
 }
 function hitNext(src) {
   if (!P || P.paused || P.done || P.lanes) return;
@@ -660,11 +659,8 @@ function epilogue() {
   const paras = narrative();
   paras.forEach(t => { const p = document.createElement("p"); p.textContent = t; box.appendChild(p); });
   A.init();
-  const life = G.life, n = Math.min(72, life.length), step = life.length / Math.max(1, n), t0 = A.now() + 1.2, gap = 0.42;
-  const prog = ["C", "G", "Am", "F"].map(chordMidi), chords = [];
-  for (let k = 0; k < Math.ceil(n * gap / 3.2) + 2; k++) chords.push(prog[k % 4]);
-  A.playBacking({bpm: 75, style: "velho", chords, vel: 0.8}, t0, new Set(layersNow()));
-  for (let k = 0; k < n; k++) { const l = life[Math.floor(k * step)]; if (l && l[2]) A.INST.piano(l[3], t0 + k * gap, 0.8, 0.8); }
+  const fim = parseSong("fim"), loop = () => { if (current === "epi") A.playBacking({...fim, melody: fim.notes, lead: "lamento", leadVel: 1, harm: []}, A.now() + 1.2, new Set(), loop); };
+  loop();
   epiTimers.forEach(clearTimeout); epiTimers = [];
   [...box.children].forEach((p, k) => epiTimers.push(setTimeout(() => p.classList.add("show"), 1500 + k * 3600)));
   epiTimers.push(setTimeout(epiEnd, 1500 + paras.length * 3600 + 800));
@@ -685,24 +681,23 @@ function epiEnd() {
   if (IN.device === "pad") focusFirst();
 }
 function drawSheet() {
-  const sh = $("sheet"), rows = [0, 1, 2, 3, 4].map(k => G.life.filter(l => l[0] === k)).filter(r => r.length);
-  const step = 3, rowH = 26, maxN = Math.max(1, ...rows.map(r => r.length));
-  sh.width = Math.min(560, maxN * step + 14); sh.height = rows.length * rowH + 6;
-  const sx = (sh.width - 14) / maxN;
-  const c = sh.getContext("2d"), used = new Set();
-  c.clearRect(0, 0, sh.width, sh.height);
-  rows.forEach((r, ri) => {
-    const y0 = 6 + ri * rowH;
-    c.fillStyle = "#3b2f6b"; for (let l = 0; l < 5; l++) c.fillRect(4, y0 + 4 + l * 3, sh.width - 8, 1);
-    c.fillStyle = "#9b93b8"; c.fillRect(4, y0 + 4, 1, 13); c.fillRect(sh.width - 5, y0 + 4, 1, 13);
-    r.forEach(([, cat, hit, midi], k) => {
-      const x = 8 + Math.round(k * sx), y = Math.round(y0 + 10 - clamp(((midi || 72) - 72) / 1.7, -7, 9) * 1.5);
-      if (hit) { used.add(cat); c.fillStyle = D.CATS[cat].col; c.fillRect(x, y, 2, 2); c.fillRect(x + 1, y - 5, 1, 5); }
-      else { c.fillStyle = "#4a4468"; c.fillRect(x, y, 2, 1); c.fillRect(x, y + 1, 1, 1); c.fillRect(x + 1, y + 1, 1, 1); c.clearRect(x, y, 0, 0); }
+  const box = $("sheet"), names = T("chapNames"); box.innerHTML = "";
+  [0, 1, 2, 3, 4].forEach(k => {
+    const all = G.life.filter(l => l[0] === k); if (!all.length) return;
+    const n = Math.min(32, all.length), row = [...Array(n)].map((_, j) => all[Math.floor(j * all.length / n)]);
+    const lo = Math.min(...row.map(l => l[3] || 72)), hi = Math.max(lo + 1, ...row.map(l => l[3] || 72));
+    const wrap = el("div", "srow"), cv2 = document.createElement("canvas"), W2 = 8 + n * 6, H2 = 24;
+    wrap.appendChild(el("span", null, names[k].replace(/^(a|o) /, "").toUpperCase()));
+    cv2.width = W2; cv2.height = H2; wrap.appendChild(cv2); box.appendChild(wrap);
+    const c = cv2.getContext("2d");
+    c.fillStyle = "#3b2f6b"; for (let l = 0; l < 5; l++) c.fillRect(0, 6 + l * 3, W2, 1);
+    row.forEach((l, j) => {
+      const x = 5 + j * 6, y = Math.round(18 - ((l[3] || 72) - lo) / (hi - lo) * 12);
+      if (l[2]) { c.fillStyle = "#ffcf6b"; c.fillRect(x, y, 3, 2); c.fillRect(x + 2, y - 6, 1, 6); }
+      else { c.fillStyle = "#5a5478"; c.fillRect(x, y, 3, 1); c.fillRect(x, y + 1, 1, 1); c.fillRect(x + 2, y + 1, 1, 1); }
     });
   });
-  $("eLegend").innerHTML = [...used].map(k => `<span><i style="background:${D.CATS[k].col}"></i>${tr(D.CATS[k].label)}</span>`).join("") +
-    `<span><i style="background:#4a4468"></i>${T("passed")}</span>`;
+  $("eLegend").innerHTML = `<span><i style="background:#ffcf6b"></i>${T("played")}</span><span><i style="background:#5a5478"></i>${T("passed")}</span>`;
 }
 const floaters = [];
 function drawFloaters(dt) {
@@ -919,7 +914,9 @@ function paintBar() {
   const r = sTarget.getBoundingClientRect(), H2 = Math.min(r.height, innerHeight - r.top) - 16;
   const th = Math.max(28, H2 * sTarget.clientHeight / sTarget.scrollHeight), max = sTarget.scrollHeight - sTarget.clientHeight;
   sbar.style.display = "block"; sbar.style.top = (r.top + 8) + "px"; sbar.style.height = H2 + "px";
-  sbar.style.left = Math.min(innerWidth - 14, r.right - 16) + "px";
+  const room = innerWidth - r.right >= 20;
+  sTarget.classList.toggle("sbpad", !room);
+  sbar.style.left = (room ? r.right + 8 : innerWidth - 12) + "px";
   sthumb.style.height = th + "px"; sthumb.style.top = ((H2 - th) * (max ? sTarget.scrollTop / max : 0)) + "px";
 }
 sthumb.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); sDrag = {y: e.clientY, top: sTarget ? sTarget.scrollTop : 0}; sbar.classList.add("drag"); sthumb.setPointerCapture(e.pointerId); });
@@ -1019,7 +1016,7 @@ function linkBtn(id, url, key) {
 linkBtn("bSupport", C.supportUrl, "tipSupport"); linkBtn("bBug", C.bugUrl, "tipBug");
 
 function renderNews() {
-  $("newsList").innerHTML = I18N.NEWS.map(v => `<p class="nv"><b>${T("verL")} ${v.v} ${v.name}</b> - ${tr(v.sum)}</p>`).join("");
+  $("newsList").innerHTML = I18N.NEWS.map(v => `<p class="nv"><b>v${v.v} ${v.name}</b> - ${tr(v.sum)}</p>`).join("");
 }
 
 const PAINTS = [];
@@ -1153,12 +1150,7 @@ $("bLatP").addEventListener("click", () => { OPT.lat = clamp((OPT.lat || 0) + 5,
 $("bLatZ").addEventListener("click", () => { OPT.lat = 0; saveOpt(); A.sfx("click"); paintLat(); });
 
 const FREE_KEYS = ["cello", "violao", "cordas", "caixinha", "synth", "xilo"];
-const FREE_STYLES = [["pop", "pluck", 0], ["eletro", "leadSq", 1], ["rock", "guitLead", 1], ["warm", "sax", 0], ["lofi", "epiano", 1], ["folk", "flauta", 0],
-  ["dream", "bell", 1], ["caixa", "toy", 0], ["swing", "piano", 0], ["marcha", "xiloLead", 0], ["punk", "guitLead", 0], ["balada", "piano", 1]];
-const PROG_MAJ = [[0, 7, 9, 5], [0, 9, 5, 7], [9, 5, 0, 7], [0, 5, 9, 7], [5, 7, 4, 9], [0, 4, 5, 7]];
-const PROG_MIN = [[0, 8, 3, 10], [0, 5, 10, 3], [0, 8, 5, 7], [0, 10, 8, 7]];
 const MULTS = [[0, 1], [8, 2], [20, 3], [40, 4], [70, 6], [100, 8]];
-const pickR = a => a[Math.random() * a.length | 0];
 let lastFreeMode = null;
 const loadRecs = () => { try { return JSON.parse(localStorage.getItem("compasso_free") || "{}"); } catch (e) { return {}; } };
 function renderRecs() {
@@ -1169,52 +1161,18 @@ function renderRecs() {
   });
   $("recs").innerHTML = h;
 }
-function triad(pc, minor) { let r = 48 + pc; if (pc >= 8) r -= 12; return [r, r + (minor ? 3 : 4), r + 7]; }
-const RHY = [[1, 1, 1, 1], [0.5, 0.5, 1, 1, 1], [1, 0.5, 0.5, 2], [1.5, 0.5, 1, 1], [0.5, 0.5, 0.5, 0.5, 2], [1, 1, 2], [2, 1, 1], [1.5, 0.5, 2]];
-function makeMotif() {
-  const r = [pickR(RHY), pickR(RHY)], steps = r.map(p => p.map(() => pickR([-2, -1, -1, 1, 1, 2, 0])));
-  return {r, steps};
-}
-function makeTheme() {
-  const [style, play, minPref] = pickR(FREE_STYLES), minor = minPref ? Math.random() < 0.75 : Math.random() < 0.2;
-  const progs = minor ? PROG_MIN : PROG_MAJ, pA = pickR(progs);
-  let pB = pickR(progs); if (pB === pA) pB = progs[(progs.indexOf(pA) + 1) % progs.length];
-  return {style, play, minor, key: pickR([0, 2, 4, 5, 7, 9]), pA, pB, mA: makeMotif(), mB: makeMotif()};
-}
-function genSection(th, bpm, k, intro) {
-  const partB = k % 4 === 2, prog = partB ? th.pB : th.pA, mot = partB ? th.mB : th.mA;
-  const key = (th.key + 2 * Math.floor(k / 8)) % 12, minor = th.minor;
-  const chords = [], scale = (minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map(x => (x + key) % 12);
-  for (let b = 0; b < 8; b++) { const deg = prog[b % 4], q = minor ? [0, 5].includes(deg) : [2, 4, 9, 11].includes(deg); chords.push(triad((key + deg) % 12, q)); }
-  const pool = []; for (let m = 64; m <= 88; m++) if (scale.includes(m % 12)) pool.push(m);
-  const home = pool.findIndex(m => m >= 74), near = (pcs, from) => {
-    let best = from, bd = 99;
-    pool.forEach((m, j) => { if (pcs.includes(m % 12)) { const dd = Math.abs(j - from) + Math.abs(j - home) * 0.35; if (dd < bd) { bd = dd; best = j; } } });
-    return best;
-  };
-  let ci = home;
-  const notes = [];
-  for (let b = 0; b < 8; b++) {
-    const pcs = chords[b].map(m => m % 12), half = b % 2, end = b === 7;
-    const pat = end ? [3, 1] : mot.r[half], st = mot.steps[half];
-    let pos = 0;
-    pat.forEach((d, j) => {
-      const beat = intro + b * 4 + pos; pos += d;
-      if (end && j > 0) return;
-      if (j === 0) ci = near(end ? [chords[b][0] % 12] : pcs, ci);
-      else ci = clamp(ci + st[j], 1, pool.length - 2);
-      notes.push({beat, midi: pool[ci], dur: end ? 4 : d});
-    });
-  }
-  if (intro) chords.unshift(chords[0]);
-  return {bpm, style: th.style, play: th.play, chords, notes, harm: notes, vel: 1, loop: true};
+function setSection(key, first, bpm) {
+  const so = parseSong(key);
+  let chords = so.chords.slice(0, -1), notes = so.notes;
+  if (!first) { chords = chords.slice(1); notes = notes.map(n => ({...n, beat: n.beat - 4})); }
+  return {bpm, style: so.style, play: so.play, vel: so.vel, chords, notes, harm: notes, melody: notes, lead: "guide", loop: true};
 }
 function startFree(mode) {
   G = null; P = null; pendingFree = mode; lastFreeMode = null;
   stopMenuMusic(); A.init(); A.setVol(OPT.mus / 100, OPT.sfx / 100);
   setScene("livre", {band: ["voce"]}); cv.style.filter = "";
   const d = DIFFS[OPT.diff], best = loadRecs()[mode + OPT.diff] || 0;
-  $("cAge").textContent = T(mode === "cordas" ? "cordas" : "stars") + " · " + dName(OPT.diff) + " · " + d.bpm + " BPM";
+  $("cAge").textContent = T(mode === "cordas" ? "cordas" : "stars") + " · " + dName(OPT.diff);
   $("cName").textContent = T("freeTitle");
   $("cLine").textContent = T("freeSub");
   $("cTip").textContent = (mode === "cordas" ? T("tipCordas", Math.max(2, Math.min(d.cap, d.base))) : T("tipStars")) + (best ? T("record", fmt(best)) : "");
@@ -1228,7 +1186,7 @@ function beginFree() {
   const laneKeys = ["voce"]; while (laneKeys.length < n) laneKeys.push("batida" + laneKeys.length);
   const t0 = A.now() + 0.35;
   P = {free: {mode, score: 0, mult: 1, lvl: 0, breath: 1, sec: 0, bpm0: d.bpm, bpm: d.bpm, maxBpm: d.bpm, layers: [], queue: [], dead: 0, best: loadRecs()[mode + OPT.diff] || 0,
-      recent: [], pos: {x: 0.5, y: 0.36, ang: -0.6, freeAt: -1, lastT: -9}, theme: makeTheme()},
+      recent: [], pos: {x: 0.5, y: 0.36, ang: -0.6, freeAt: -1, lastT: -9}, set: Object.keys(D.SONGS).filter(k => k !== "menu" && k !== "fim").sort(() => Math.random() - 0.5)},
     i: -1, ch: {fade: 1, name: T("freeTitle")}, song: {play: "piano"}, notes: [], t0, spb: 60 / d.bpm, lanes, laneKeys, n,
     approach: 1.3 * d.speed, travel: 1.7 * d.speed * 0.8, win: d.win,
     counts: {perfect: 0, good: 0, ok: 0, miss: 0}, pts: 0, judged: 0, combo: 0, maxCombo: 0, paused: false, done: false,
@@ -1243,20 +1201,21 @@ function beginFree() {
   playNextSection(P);
 }
 function queueSection(start) {
-  const F = P.free, k = F.sec++, d = DIFFS[OPT.diff], bpm = Math.min(176, F.bpm0 + Math.floor(k / 2) * 8);
-  if (k > 0 && k % 2 === 0 && F.layers.length < FREE_KEYS.length) {
+  const F = P.free, k = F.sec++, d = DIFFS[OPT.diff], key = F.set[Math.floor(k / 2) % F.set.length];
+  const bpm = Math.round(D.SONGS[key].bpm * d.bpm / 96 * Math.min(1.4, 1 + k * 0.04));
+  if (k === 0) F.bpm0 = bpm;
+  if (k > 0 && F.layers.length < FREE_KEYS.length) {
     const nk = FREE_KEYS[F.layers.length]; F.layers.push(nk);
     const nl = P.lanes ? Math.max(2, Math.min(d.cap, d.base + F.layers.length)) : 1;
     F.nLanes = Math.max(F.nLanes || P.n, nl);
   }
-  const sec = genSection(F.theme, bpm, k, k === 0 ? 4 : 0), r = F.bpm0 / bpm;
+  const sec = setSection(key, k === 0, bpm), r = F.bpm0 / bpm;
   const ap = 1.3 * d.speed * Math.pow(r, 0.6), trv = 1.7 * d.speed * 0.8 * Math.pow(r, 0.6);
   const all = Object.keys(D.CATS).filter(c => c !== "pet"), weights = {}; all.forEach(c => { weights[c] = 1; });
-  const skip = [], notes = layNotes(sec, {weights, holdMin: 2, nLanes: F.nLanes || P.n, lanes: P.lanes, off: start - P.t0, pos: F.pos, recent: F.recent, ap, tr: trv, skip});
-  sec.melody = skip; sec.lead = sec.play; sec.leadVel = 0.6;
+  const notes = layNotes(sec, {weights, holdMin: 2, nLanes: F.nLanes || P.n, lanes: P.lanes, off: start - P.t0, pos: F.pos, recent: F.recent, ap, tr: trv});
   if (F.recent.length > 16) F.recent.splice(0, F.recent.length - 16);
   P.notes.push(...notes);
-  return {sec, start, end: start + sec.chords.length * 4 * 60 / bpm, layers: new Set(F.layers), ap, tr: trv, bpm, nl: F.nLanes || P.n, join: k > 0 && k % 2 === 0 ? F.layers[F.layers.length - 1] : null};
+  return {sec, start, end: start + sec.chords.length * 4 * 60 / bpm, layers: new Set(F.layers), ap, tr: trv, bpm, nl: F.nLanes || P.n, join: k > 0 ? F.layers[F.layers.length - 1] : null};
 }
 function playNextSection(run) {
   if (P !== run || run.done) return;
@@ -1362,5 +1321,5 @@ $("nameForm").addEventListener("submit", e => {
 
 refreshTexts();
 layout(true); requestAnimationFrame(frame);
-window.__compasso = {get G() { return G; }, get P() { return P; }, parseSong, get scene() { return scene; }, WX, startChapter, runChoices, epilogue, finishSong: () => finishSong(), startFree, genSection, CAL, calStart, refreshTexts};
+window.__compasso = {get G() { return G; }, get P() { return P; }, parseSong, get scene() { return scene; }, WX, startChapter, runChoices, epilogue, finishSong: () => finishSong(), startFree, CAL, calStart, refreshTexts};
 }

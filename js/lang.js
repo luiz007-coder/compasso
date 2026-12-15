@@ -41,7 +41,7 @@ window.I18N = (() => {
       bars: ["Felicidade", "Saúde", "Laços", "Grana"], inYourLife: "na sua vida:",
       stat: {amor: "amor", amizade: "amizade", familia: "família", ambicao: "ambição", sonhos: "sonhos", coragem: "coragem", arrependimento: "arrependimento",
         saude: "saúde", bondade: "bondade", alegria: "alegria", dinheiro: "grana"},
-      sheetTitle: "A PARTITURA DA SUA VIDA", again: "VIVER DE NOVO", menu: "MENU", skip: "pular ›", passed: "o que passou",
+      sheetTitle: "A PARTITURA DA SUA VIDA", again: "VIVER DE NOVO", menu: "MENU", skip: "pular ›", passed: "o que passou", played: "o que você tocou",
       musicYears: "{0} anos de música · {1}–{2}",
       n_c0: "{0} nasceu numa manhã de {1} e foi uma criança que não deixava nada passar: cada bola, cada estrela, cada abraço.",
       n_c1: "{0} nasceu numa manhã de {1} e teve uma infância de joelho ralado e janela acesa.",
@@ -71,7 +71,7 @@ window.I18N = (() => {
       calStart: "COMEÇAR", calAgain: "TESTAR DE NOVO", calSave: "USAR ESSE", calZero: "ZERAR", calEarly: "cedo", calLate: "tarde",
       calNow: "atraso atual: {0} ms", calResult: "seu atraso: {0} ms", calTaps: "{0} de {1}", calBt: "Fone bluetooth tem mais atraso.",
       calSaved: "salvo!", calListen: "escute...",
-      newsTitle: "VERSÕES", verL: "Versão"
+      newsTitle: "VERSÕES"
     },
     en: {
       presents: "{0} presents", clickCont: "click to continue",
@@ -114,7 +114,7 @@ window.I18N = (() => {
       bars: ["Happiness", "Health", "Bonds", "Money"], inYourLife: "in your life:",
       stat: {amor: "love", amizade: "friendship", familia: "family", ambicao: "ambition", sonhos: "dreams", coragem: "courage", arrependimento: "regret",
         saude: "health", bondade: "kindness", alegria: "joy", dinheiro: "money"},
-      sheetTitle: "THE SHEET MUSIC OF YOUR LIFE", again: "LIVE AGAIN", menu: "MENU", skip: "skip ›", passed: "what slipped by",
+      sheetTitle: "THE SHEET MUSIC OF YOUR LIFE", again: "LIVE AGAIN", menu: "MENU", skip: "skip ›", passed: "what slipped by", played: "what you played",
       musicYears: "{0} years of music · {1}–{2}",
       n_c0: "{0} was born one morning in {1} and grew into a child who let nothing slip by: every ball, every star, every hug.",
       n_c1: "{0} was born one morning in {1} and had a childhood of scraped knees and lit windows.",
@@ -144,14 +144,12 @@ window.I18N = (() => {
       calStart: "START", calAgain: "TEST AGAIN", calSave: "USE THIS", calZero: "RESET", calEarly: "early", calLate: "late",
       calNow: "current delay: {0} ms", calResult: "your delay: {0} ms", calTaps: "{0} of {1}", calBt: "Bluetooth headphones have more delay.",
       calSaved: "saved!", calListen: "listen...",
-      newsTitle: "VERSIONS", verL: "Version"
+      newsTitle: "VERSIONS"
     }
   };
 
   const NEWS = [
-    {v: "0.2", name: "Brigadeiro Relativo", sum: ["modo livre, calibrar o som, pausa nova, mais escolhas, músicas novas, instrumentos com som próprio, o ano passando e versão em inglês.",
-      "free play, sound calibration, new pause, more choices, new songs, instruments with their own sound, the years passing and English version."]},
-    {v: "0.1", name: "Pudim Quântico", sum: ["primeira versão.", "first version."]}
+    {v: "0.2", name: "Brigadeiro Relativo", sum: ["Segunda versão, 15/12/2026", "Second version, Dec 15, 2026"]}
   ];
 
   let lang = "pt";

@@ -1,5 +1,5 @@
 window.AUD = (() => {
-  let ac = null, musBus, sfxBus, verbIn, master, dist, toneF, OUT = null;
+  let ac = null, musBus, sfxBus, verbIn, master, dist, toneF, leadBus, backBus, noiseBuf, OUT = null;
   const pans = {};
   const vol = {mus: 0.7, sfx: 0.8};
   const mtof = m => 440 * 2 ** ((m - 69) / 12);
@@ -17,7 +17,13 @@ window.AUD = (() => {
       musBus = ac.createGain(); sfxBus = ac.createGain();
       toneF = ac.createBiquadFilter(); toneF.type = "lowpass"; toneF.frequency.value = 16000;
       musBus.connect(toneF); toneF.connect(master); sfxBus.connect(master);
-      const conv = ac.createConvolver(), len = ac.sampleRate * 2.8;
+      const lc = ac.createDynamicsCompressor();
+      lc.threshold.value = -22; lc.knee.value = 8; lc.ratio.value = 4; lc.attack.value = 0.008; lc.release.value = 0.3;
+      leadBus = ac.createGain(); leadBus.connect(lc); lc.connect(musBus);
+      backBus = ac.createGain(); backBus.connect(musBus);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      { const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const conv = ac.createConvolver(), len = ac.sampleRate * 2;
       const buf = ac.createBuffer(2, len, ac.sampleRate);
       for (let c = 0; c < 2; c++) {
         const d = buf.getChannelData(c);
@@ -84,12 +90,10 @@ window.AUD = (() => {
     }};
   }
   function noise(t, dur, gain, type, freq, out) {
-    const len = Math.max(1, ac.sampleRate * dur | 0), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    src.buffer = b; f.type = type; f.frequency.value = freq;
+    src.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f); f.connect(g); g.connect(out || OUT || musBus); src.start(t); src.stop(t + dur + 0.02);
+    src.connect(f); f.connect(g); g.connect(out || OUT || musBus); src.start(t, Math.random() * Math.max(0, 1.95 - dur)); src.stop(t + dur + 0.02);
   }
 
   const INST = {
@@ -144,6 +148,7 @@ window.AUD = (() => {
       cut: 700, cutEnd: 380, cutT: 0.25, parts: [[1, 1, "triangle"], [1, 0.4, "sawtooth"]]}),
     ride: (t, v = 1) => { noise(t, 0.28, 0.035 * v, "highpass", 6500); voice(t, {freq: 4300, dur: 0.25, d: 0.25, gain: 0.012 * v, type: "square", cut: 9000}); },
     brush: (t, v = 1) => noise(t, 0.2, 0.025 * v, "bandpass", 3200),
+    lamento: (m, t, dur, v = 1) => { INST.piano(m, t, dur + 0.6, v * 0.42); return INST.violino(m, t + 0.03, dur * 1.02, v * 2.3); },
     rim: t => voice(t, {freq: 1700, dur: 0.03, d: 0.03, gain: 0.08, type: "square", cut: 3000}),
     crackle: t => { for (let k = 0; k < 3; k++) noise(t + Math.random() * 0.2, 0.004, 0.05 * Math.random(), "highpass", 3000); },
     kick: (t, v = 1) => { const o = ac.createOscillator(), g = ac.createGain();
@@ -156,6 +161,17 @@ window.AUD = (() => {
     shaker: (t, v = 1) => noise(t, 0.06, 0.03 * v, "highpass", 5000)
   };
 
+  const LOUD = {piano: 0.48, bell: 0.82, caixinha: 3, epiano: 1.95, flauta: 0.7, guitLead: 1.5, leadSq: 1.45, pluck: 1.15, sax: 1.65, toy: 1.05, xiloLead: 1.1};
+  const BACKVOL = {caixa: 2.6, marcha: 1.25, rock: 1, dream: 1.2, pop: 0.85, punk: 1, eletro: 1.25, warm: 0.9, folk: 0.62, swing: 0.68, balada: 0.9, lofi: 0.92, velho: 0.85, saudade: 1.5, requiem: 1.1};
+  function lead(kind, m, t, dur, v = 1) {
+    if (!ac) return null;
+    const prev = OUT; OUT = leadBus;
+    try { return (INST[kind] || INST.piano)(m, t, dur, v * (LOUD[kind] || 1)) || null; } finally { OUT = prev; }
+  }
+  function guide(m, t, dur, v = 1) {
+    return voice(t, {freq: mtof(m), dur: Math.max(dur, 0.2), a: 0.03, d: 0.35, s: 0.7, r: 0.5, gain: 0.11 * v, cut: 2600, send: 0.45, out: leadBus,
+      parts: [[1, 1, "triangle"], [2, 0.18, "sine"], [1, 0.4, "sine", 5]]});
+  }
   function metro(t, acc) {
     if (!ac) return;
     voice(t, {freq: acc ? 1760 : 1320, dur: 0.05, d: 0.06, gain: acc ? 0.5 : 0.35, type: "square", cut: 6000, out: master});
@@ -280,6 +296,15 @@ window.AUD = (() => {
       if (!last && i % 2 === 0) INST.piano([r + 12, fi + 12, th + 24, fi + 12][i / 2], t, e8 * 2.5, v * 0.28);
       if (!last && (i === 2 || i === 6)) INST.brush(t, 0.5);
     },
+    requiem(t, i, [r, th, fi], e8, v, last) {
+      if (i === 0) {
+        [r + 12, th + 12, fi + 12].forEach(m => INST.pad(m, t, e8 * 8 * 0.98, v * 0.9));
+        INST.cordas(th + 12, t, e8 * 7.8, v * 0.55); INST.cordas(fi + 12, t, e8 * 7.8, v * 0.45);
+        INST.cello(r - 12, t, e8 * (last ? 12 : 7.8), v * 1.1);
+      }
+      if (last) { if (i === 0) [r, th, fi, r + 12].forEach((m, k) => INST.piano(m, t + k * 0.12, e8 * 10, v * 0.22)); return; }
+      if (i % 2 === 0) INST.piano([r, fi, th + 12, fi][i / 2], t, e8 * 3, v * 0.17);
+    },
     velho(t, i, [r, th, fi], e8, v, last) {
       if (i === 0) { [r + 12, th + 12, fi + 12].forEach(m => INST.pad(m, t, e8 * 8 * 0.95, v * 0.7)); INST.bass(r - 12, t, e8 * 7.5, v * 0.7); }
       if (!last && i % 2 === 0) INST.piano([r, fi, th + 12, fi][i / 2], t, e8 * 2, v * 0.35);
@@ -298,11 +323,14 @@ window.AUD = (() => {
     stopBacking();
     const e8 = 60 / song.bpm / 2, total = song.chords.length * 8, mel = song.melody || [], harm = song.harm || [];
     let step = 0, mi = 0, hi = 0;
+    if (backBus) backBus.gain.setValueAtTime(BACKVOL[song.style] || 1, Math.max(ac.currentTime, startT - 0.02));
     seqTimer = setInterval(() => {
       if (!ac) return;
       const horizon = ac.currentTime + 0.25;
       while (mi < mel.length && startT + mel[mi].beat * e8 * 2 < horizon) {
-        const n = mel[mi++]; INST[song.lead || "caixinha"](n.midi, startT + n.beat * e8 * 2, n.dur * e8 * 2 * 0.95, (song.leadVel || 0.9) * (n.v || 1));
+        const n = mel[mi++], nt = startT + n.beat * e8 * 2, nd = n.dur * e8 * 2;
+        if (song.lead === "guide") guide(n.midi, nt, nd * 1.02, song.leadVel || 1);
+        else INST[song.lead || "caixinha"](n.midi, nt, nd * 0.95, song.leadVel || 0.9);
       }
       while (hi < harm.length && startT + harm[hi].beat * e8 * 2 < horizon) {
         const n = harm[hi++], t = startT + n.beat * e8 * 2, ch = song.chords[Math.min(song.chords.length - 1, Math.floor(n.beat / 4))];
@@ -312,7 +340,7 @@ window.AUD = (() => {
       while (step < total && startT + step * e8 < horizon) {
         const t = startT + step * e8, bar = step >> 3, i = step & 7, ch = song.chords[bar], [r, th, fi] = ch;
         const last = !song.loop && bar === song.chords.length - 1, v = song.vel || 1;
-        (STYLES[song.style] || STYLES.menu)(t, i, ch, e8, v, last);
+        OUT = backBus; try { (STYLES[song.style] || STYLES.menu)(t, i, ch, e8, v, last); } finally { OUT = null; }
         if (layers.has("cello")) onPan(LP.cello, () => { if (i === 0) INST.cello(r - 12, t, e8 * (last ? 8 : 3.8), v * 1.1); if (i === 4 && !last) INST.cello(fi - 12, t, e8 * 3.8, v); });
         if (layers.has("violao") && !last && song.style !== "folk") onPan(LP.violao, () => INST.violao([r, fi, r + 12, th + 12, fi + 12, th + 12, r + 12, fi][i], t, e8, v * 0.9));
         if (layers.has("cordas") && i === 0) onPan(-LP.cordas, () => { INST.cordas(th + 12, t, e8 * 7.6, v * 0.6); INST.cordas(fi + 12, t, e8 * 7.6, v * 0.6); });
@@ -333,5 +361,5 @@ window.AUD = (() => {
   function suspend() { if (ac && ac.state === "running") return ac.suspend(); }
   function resume() { if (ac && ac.state === "suspended") return ac.resume(); }
 
-  return {init, setVol, now, INST, sfx, metro, get lat() { return ac ? ((ac.outputLatency || 0) + (ac.baseLatency || 0)) : 0; }, playBacking, stopBacking, suspend, resume, setTone, get ready() { return !!ac; }};
+  return {init, setVol, now, INST, lead, sfx, metro, get lat() { return ac ? ((ac.outputLatency || 0) + (ac.baseLatency || 0)) : 0; }, playBacking, stopBacking, suspend, resume, setTone, get ready() { return !!ac; }};
 })();

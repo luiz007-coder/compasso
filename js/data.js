@@ -99,7 +99,13 @@ window.DATA = (() => {
     velho_saudade: {bpm: 60, style: "saudade", play: "piano", mood: "Saudade", vel: 0.85, form: "A B A C", parts: {
       A: ["Dm Bb F A", "A5/2 D6/2 | F5/2 Bb5/2 | C6/1 A5/1 F5/2 | E5/4"],
       B: ["Gm Dm Bb A", "G5/2 Bb5/2 | A5/2 F5/2 | D6/1 C6/1 Bb5/2 | C#6/4"],
-      C: ["Dm Bb Gm A Dm Dm", "F5/2 A5/2 | D6/2 F6/2 | E6/1 D6/1 Bb5/2 | A5/3 -/1 | D6/2 A5/2 | D5/4"]}}
+      C: ["Dm Bb Gm A Dm Dm", "F5/2 A5/2 | D6/2 F6/2 | E6/1 D6/1 Bb5/2 | A5/3 -/1 | D6/2 A5/2 | D5/4"]}},
+    fim: {bpm: 52, style: "requiem", play: "piano", vel: 0.9, form: "A B A C D E", parts: {
+      A: ["Am F C E", "E5/3 C5/1 | A5/3 G5/1 | G5/2 E5/2 | G#5/4"],
+      B: ["Am Dm G C", "A5/2 B5/1 C6/1 | D6/3 C6/1 | B5/2 G5/2 | E5/4"],
+      C: ["F G Em Am", "C6/2 B5/1 A5/1 | B5/2 D6/2 | G5/2 B5/1 E5/1 | A5/4"],
+      D: ["Dm Am E Am", "F6/3 E6/1 | E6/2 C6/2 | B5/2 G#5/1 B5/1 | A5/4"],
+      E: ["F Dm E Am", "A5/2 C6/2 | F5/2 D5/2 | E5/2 G#5/2 | A5/4"]}}
   };
 
   function pickSong(i, G) {

@@ -131,7 +131,7 @@ window.ART = (() => {
       hills: ["#c9a06a", "#a87d4f", "#7f5a38"], grass: "#d9b57a", leaf: ["#f08a3a", "#d0622a", "#9a3f22"], trunk: "#5a3a26",
       house: {wall: "#ecd4a6", roof: "#9a4a3a", trim: "#5a2a22", lit: "#ffe9a0", path: "#c2985e"}, bench: 1, flowers: 1, fx: ["leaves"],
       clouds: {n: 5, col: "#fff4e0", sh: "#e2bf92", hi: "#ffffff", mid: "#f6e2c4"}, events: ["arcoiris", "passaros", "baloes"]},
-    epilogo: {sky: ["#020108", "#05031a", "#0a0726", "#110c33", "#1a1240"], stars: 0.25, night: 1, react: "calmo",
+    epilogo: {sky: ["#020108", "#05031a", "#0a0726", "#110c33", "#1a1240"], stars: 0.25, night: 1, moon: 1, react: "calmo",
       hills: ["#0d0a20", "#09071a", "#050412"], grass: "#141030", leaf: ["#100d26", "#0c0a1e", "#080616"], trunk: "#08061a", fx: [], events: ["cadente"]}
   };
 
@@ -418,6 +418,7 @@ window.ART = (() => {
     for (let k = 0; k < 9; k++) sc.dark.push({x: rnd() * (W + 60) - 30, y: -4 + rnd() * H * 0.28, cv: makeCloud(40 + (rnd() * 34 | 0), darkPal), v: 2 + rnd() * 3, th: k / 9});
     if (sc.orb) sc.cover = makeCloud(Math.round(sc.orb.cv.width * 2.2), darkPal);
     for (let x = -30; x < W + 30; x += 2 + (rnd() * 3 | 0)) sc.blades.push({x, h: 2 + (rnd() * 5 | 0), ph: rnd() * 6, col: rnd() < 0.5 ? S.grass : shade(S.hills[2], 1.2)});
+    if (kind === "epilogo") cemetery(sc);
     return sc;
   }
 
@@ -551,6 +552,7 @@ window.ART = (() => {
       c.globalAlpha = 1;
     }
     c.drawImage(sc.near, oN, 0);
+    if (sc.cem) drawCem(c, sc, t, dt, oN);
     if (snow > 0.01 && sc.snow) { c.globalAlpha = clamp(snow * 1.3); c.drawImage(sc.snow, oN, 0); c.globalAlpha = 1; }
     const darkOut = S.night || dim > 0.12 || sunDrop > H * 0.12;
     for (const w of sc.hwins) {
@@ -779,6 +781,106 @@ window.ART = (() => {
     });
     sc.band.sort((a, b) => a.y - b.y);
     return sc;
+  }
+  const GHOST = ["..###..", ".#####.", "##o#o##", "#######", "###o###", "#######", "#######", "#.#.#.#"];
+  const SKEL = ["..www..", ".wkwkw.", ".wwwww.", "..w.w..", "...w...", ".wwwww.", "w.www.w", "..www..", "..w.w..", ".ww.ww."];
+  function cemetery(sc) {
+    const W = sc.W, H = sc.H, LW = sc.LW, hz = Math.round(H * 0.56), cxm = LW / 2;
+    sc.cem = {candles: [], ghosts: [], skels: []};
+    sc.canopy = null; sc.blades = []; sc.hwins = []; sc.wins = []; sc.chimney = null; sc.people = []; sc.grown = [];
+    const far = cnv(LW, H), mid = cnv(LW, H), near = cnv(LW, H), cf = far.getContext("2d"), cm = mid.getContext("2d"), cn = near.getContext("2d");
+    for (let x = 0; x < LW; x++) {
+      const y0 = Math.round(hz - 6 - Math.sin(x / 23) * 3 - Math.sin(x / 9 + 1) * 1.5);
+      cf.fillStyle = "#0b0920"; cf.fillRect(x, y0, 1, H - y0);
+      cf.fillStyle = "#16123a"; cf.fillRect(x, y0, 1, 1);
+    }
+    const deadTree = (c, x, y, h, col) => {
+      c.fillStyle = col; c.fillRect(x, y - h, 2, h);
+      const br = (bx, by, dx, len) => { for (let k = 0; k < len; k++) c.fillRect(Math.round(bx + dx * k), Math.round(by - k * 0.8), 1, 1); };
+      br(x, y - h * 0.6, -1, h * 0.4); br(x + 1, y - h * 0.75, 1, h * 0.35); br(x, y - h * 0.9, -0.6, h * 0.25); br(x + 1, y - h, 0.7, h * 0.2);
+    };
+    deadTree(cf, Math.round(LW * 0.12), hz - 6, 26, "#0f0c28"); deadTree(cf, Math.round(LW * 0.86), hz - 7, 30, "#0f0c28"); deadTree(cf, Math.round(LW * 0.66), hz - 8, 16, "#0d0b24");
+    cf.fillStyle = "#1a1640";
+    for (let x = 0; x < LW; x += 3) { cf.fillRect(x, hz - 9, 1, 6); if (x % 9 === 0) { cf.fillRect(x, hz - 10, 1, 1); } }
+    cf.fillRect(0, hz - 8, LW, 1); cf.fillRect(0, hz - 5, LW, 1);
+    for (let y = hz - 3; y < H; y++) {
+      const d = (y - hz + 3) / (H - hz + 3);
+      for (let x = 0; x < LW; x++) {
+        const b = BAYER[(y % 4) * 4 + x % 4] / 16, lv = d * 3 + b * 0.9;
+        let col = lv > 2.6 ? "#1e2a3a" : lv > 1.8 ? "#172133" : lv > 1 ? "#11182a" : "#0c1020";
+        const pw = 2 + d * W * 0.16, dx = Math.abs(x - cxm - Math.sin(d * 4) * d * 10);
+        if (dx < pw) { const e = dx > pw - 1.5; col = e ? "#2a2838" : (lv + b > 2.4 ? "#4a4458" : lv > 1.5 ? "#3a3548" : "#2c283a"); }
+        cm.fillStyle = col; cm.fillRect(x, y, 1, 1);
+      }
+    }
+    const stone = ["#6a7090", "#545a78", "#3e4360", "#2a2e46"];
+    const grave = (c, x, yb, s, type, withCandle) => {
+      const w = Math.max(3, Math.round(8 * s)), h = Math.max(4, Math.round((type === 1 ? 14 : type === 2 ? 16 : 11) * s));
+      c.globalAlpha = 0.5; c.fillStyle = "#05060e";
+      for (let k = 0; k < Math.max(1, Math.round(2 * s)); k++) c.fillRect(x - Math.round(w * 0.3) + k, yb + k, w + Math.round(w * 0.6), 1);
+      c.globalAlpha = 1;
+      if (type === 1) {
+        const bw = Math.max(1, Math.round(2 * s)), ax = x + Math.round(w / 2 - bw / 2), arm = Math.max(3, Math.round(7 * s)), ay = yb - h + Math.round(h * 0.28);
+        c.fillStyle = stone[1]; c.fillRect(ax, yb - h, bw, h); c.fillRect(ax - Math.round((arm - bw) / 2), ay, arm, bw);
+        c.fillStyle = stone[0]; c.fillRect(ax, yb - h, 1, h); c.fillRect(ax - Math.round((arm - bw) / 2), ay, arm, 1);
+        c.fillStyle = stone[3]; c.fillRect(ax + bw - 1, yb - h + 1, 1, h - 1);
+      } else {
+        const tw = type === 2 ? Math.max(2, Math.round(w * 0.55)) : w;
+        for (let y = 0; y < h; y++) {
+          const yy = yb - h + y, wy = type === 2 ? Math.round(tw + (w - tw) * y / h) : w, r = type === 0 ? Math.min(w / 2, h / 3) : 0;
+          let inset = 0; if (type === 0 && y < r) inset = Math.round(r - Math.sqrt(Math.max(0, r * r - (r - y) * (r - y))));
+          const x0 = x + Math.round((w - wy) / 2) + inset, x1 = x + Math.round((w + wy) / 2) - inset;
+          for (let xx = x0; xx < x1; xx++) {
+            const f = (xx - x0) / Math.max(1, x1 - x0 - 1);
+            c.fillStyle = f < 0.22 ? stone[0] : f > 0.78 ? stone[2] : BAYER[(yy % 4) * 4 + xx % 4] < 2 ? stone[2] : stone[1]; c.fillRect(xx, yy, 1, 1);
+          }
+          if (type === 2 && y === 0) { c.fillStyle = stone[0]; c.fillRect(x0 + Math.round((x1 - x0) / 2) - 1, yy - 1, 1, 1); }
+        }
+        if (s > 0.7 && type === 0) { c.fillStyle = stone[3]; const mx = x + Math.round(w / 2); c.fillRect(mx, yb - h + Math.round(h * 0.25), 1, Math.round(h * 0.35)); c.fillRect(mx - 1, yb - h + Math.round(h * 0.35), 3, 1);
+          c.fillRect(x + 2, yb - Math.round(h * 0.3), w - 4, 1); }
+      }
+      if (s > 0.55) { c.fillStyle = "#151b2c"; c.fillRect(x - 1, yb, w + 2, Math.max(1, Math.round(s * 1.5))); }
+      if (withCandle) sc.cem.candles.push({x: x + w + 1, y: yb - 1, s, ph: rnd() * 6});
+    };
+    const rows = [];
+    for (let r = 0; r < 7; r++) rows.push(0.08 + r * 0.15);
+    const layerFor = d => d < 0.35 ? cm : cn;
+    for (const d0 of rows) {
+      const d = d0, y = Math.round(hz - 3 + (H - hz + 3) * d), s = 0.3 + d * 1.15, pw = 2 + d * W * 0.16, off = Math.sin(d * 4) * d * 10;
+      for (const side of [-1, 1]) {
+        let x = cxm + off + side * (pw + 4 + 6 * s);
+        for (let k = 0; k < 9; k++) {
+          const w = Math.round(8 * s), gx = side < 0 ? Math.round(x - w) : Math.round(x);
+          if (gx < -w || gx > LW) break;
+          const type = rnd() < 0.3 ? 1 : rnd() < 0.25 ? 2 : 0;
+          grave(layerFor(d), gx, y + Math.round(rnd() * 2), s, type, d > 0.3 && rnd() < 0.22);
+          x += side * (w + Math.round((7 + rnd() * 8) * s));
+        }
+      }
+    }
+    sc.cem.skels.push({x: Math.round(cxm - W * 0.3), y: Math.round(hz + (H - hz) * 0.78), wave: 1}, {x: Math.round(cxm + W * 0.24), y: Math.round(hz + (H - hz) * 0.52), wave: 0});
+    sc.cem.ghosts.push({x: LW * 0.28, y: hz - 14, ph: 0}, {x: LW * 0.72, y: hz + 4, ph: 2.6});
+    sc.far = far; sc.mid = mid; sc.near = near;
+  }
+  function drawCem(c, sc, t, dt, oN) {
+    for (const k of sc.cem.candles) {
+      const x = k.x + oN, f = 0.75 + 0.25 * Math.sin(t / 90 + k.ph) * Math.sin(t / 37 + k.ph * 2), h = Math.max(2, Math.round(3 * k.s));
+      c.globalAlpha = 0.07 * f; c.fillStyle = "#ffb347";
+      const r = Math.round(3 * k.s + 2); for (let y = -r; y <= r; y++) { const hw = Math.round(Math.sqrt(r * r - y * y)); c.fillRect(x - hw, k.y - h + y, hw * 2 + 1, 1); }
+      c.globalAlpha = 1;
+      c.fillStyle = "#e8e0c8"; c.fillRect(x, k.y - h, Math.max(1, Math.round(k.s)), h);
+      c.fillStyle = f > 0.8 ? "#fff3c4" : "#ffb347"; c.fillRect(x, k.y - h - 1 - (f > 0.9 ? 1 : 0), 1, f > 0.9 ? 2 : 1);
+    }
+    for (const s2 of sc.cem.skels) {
+      const x = s2.x + oN, y = s2.y - SKEL.length;
+      sprite(c, SKEL, x, y, "#d8d4c8", {w: "#d8d4c8", k: "#1a1630"});
+      if (s2.wave) { const up = Math.sin(t / 300) > 0; c.fillStyle = "#d8d4c8"; c.fillRect(x + 7, y + (up ? 3 : 5), 1, 2); c.fillRect(x + 8, y + (up ? 2 : 5), 1, 1); }
+      else if (Math.sin(t / 1700) > 0.6) { c.fillStyle = "#1a1630"; c.fillRect(x + 2, y + 1, 1, 1); c.fillRect(x + 4, y + 1, 1, 1); }
+    }
+    for (const g of sc.cem.ghosts) {
+      g.ph += dt; const x = Math.round(g.x + oN + Math.sin(g.ph * 0.4) * 14), y = Math.round(g.y + Math.sin(g.ph * 1.3) * 2);
+      c.globalAlpha = 0.28 + 0.12 * Math.sin(g.ph * 0.7); sprite(c, GHOST, x, y, "#dfe8ff", {"#": "#dfe8ff", o: "#2a2c4a"}); c.globalAlpha = 1;
+    }
   }
   const BEAM = ["#fff2d0", "#7ad8ff", "#ff7aa8", "#ffcf6b", "#b49cff"];
   function drawStage(c, sc, t, dt, wx) {
