@@ -35,6 +35,7 @@ A vida é dividida em cinco fases, cada uma com a sua música e o seu cenário:
 ## Versões
 
 - v0.2 Brigadeiro Relativo - Segunda versão, 15/12/2026
+- v0.1 Pudim Quântico - Primeira versão, 14/12/2026
 
 ## Dificuldades
 

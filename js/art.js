@@ -338,9 +338,11 @@ window.ART = (() => {
           cn.fillRect(x, y, 1, 1);
         }
       }
-      cn.fillStyle = shade(S.hills[2], 0.8); cn.fillRect(hx - 2, base - 1, fw + D * 2 + 3, 3);
+      poly(cn, [[hx - 3, base + 2], [hx + fw + 2, base + 2], [hx + fw + 2 + D * 2, base + 2 - D], [hx - 3 + D * 2, base + 2 - D]], shade(S.hills[2], 0.92));
+      poly(cn, [[hx - 1, base + 1], [hx + fw, base + 1], [hx + fw + D * 2, base + 1 - D], [hx - 1 + D * 2, base + 1 - D]], shade(S.hills[2], 0.78));
       const side = shade(P.wall, 0.72), roofL = P.roof, roofR = shade(P.roof, 0.78);
-      poly(cn, [[hx + fw, top], [hx + fw + D * 2, top - D], [hx + fw + D * 2, base - D], [hx + fw, base]], side);
+      poly(cn, [[hx + fw, top], [hx + fw + D * 2, top - D], [hx + fw + D * 2, base + 1 - D], [hx + fw, base + 1]], side);
+      cn.fillStyle = shade(side, 0.7); for (let i = 0; i <= D * 2; i++) cn.fillRect(hx + fw + i, Math.round(base - i / 2), 1, 1);
       const ax = hx + fw / 2, ay = top - gh;
       poly(cn, [[hx - 1, top + 1], [ax, ay - 1], [ax + D * 2, ay - 1 - D], [hx - 1 + D * 2, top + 1 - D]], roofL);
       poly(cn, [[ax, ay - 1], [hx + fw + 1, top + 1], [hx + fw + 1 + D * 2, top + 1 - D], [ax + D * 2, ay - 1 - D]], roofR);
@@ -559,7 +561,6 @@ window.ART = (() => {
       c.fillStyle = darkOut ? w.col : shade(sc.houseWall || "#888888", 0.55);
       c.fillRect(w.x + oN, w.y, w.w, w.h);
       if (!w.side && w.w >= 4) { c.fillStyle = sc.houseTrim; c.fillRect(w.x + oN + (w.w >> 1), w.y, 1, w.h); c.fillRect(w.x + oN, w.y + (w.h >> 1), w.w, 1); }
-      if (darkOut && !w.side && w.w >= 4) { c.globalAlpha = 0.18; c.fillStyle = w.col; c.fillRect(w.x + oN - 1, w.y + w.h, w.w + 2, 3); c.globalAlpha = 1; }
     }
     if (sc.chimney) {
       if (Math.random() < dt * 4) sc.smoke.push({x: sc.chimney.x, y: sc.chimney.y, t: 0});
@@ -606,7 +607,7 @@ window.ART = (() => {
     for (let i = 0; i < sc.parts.length; i++) {
       const p = sc.parts[i]; p.t += dt;
       if (p.fx === "flies") { const x = p.x + Math.sin(p.t * 0.7) * 6, y = p.y + Math.sin(p.t * 1.3) * 3;
-        if (Math.sin(p.t * 2 + p.ph) > -0.2) { c.fillStyle = "#d8ff7a"; c.fillRect(x | 0, y | 0, 1, 1); c.globalAlpha = 0.3; c.fillRect((x | 0) - 1, (y | 0), 3, 1); c.globalAlpha = 1; } }
+        if (Math.sin(p.t * 2 + p.ph) > -0.2) { c.fillStyle = "#d8ff7a"; c.fillRect(x | 0, y | 0, 1, 1); c.globalAlpha = 0.22; c.fillRect((x | 0) - 1, y | 0, 1, 1); c.fillRect((x | 0) + 1, y | 0, 1, 1); c.fillRect(x | 0, (y | 0) - 1, 1, 1); c.fillRect(x | 0, (y | 0) + 1, 1, 1); c.globalAlpha = 1; } }
       if (p.fx === "butterflies") { p.x += Math.sin(p.t * 0.8 + p.ph) * 0.3 + 0.15; p.y += Math.sin(p.t * 2.1) * 0.25;
         const open = Math.sin(p.t * 12) > 0; c.fillStyle = p.col;
         c.fillRect(p.x | 0, p.y | 0, 1, 1); if (open) { c.fillRect((p.x | 0) - 1, (p.y | 0) - 1, 1, 1); c.fillRect((p.x | 0) + 1, (p.y | 0) - 1, 1, 1); }

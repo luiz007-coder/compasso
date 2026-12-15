@@ -149,7 +149,8 @@ window.I18N = (() => {
   };
 
   const NEWS = [
-    {v: "0.2", name: "Brigadeiro Relativo", sum: ["Segunda versão, 15/12/2026", "Second version, Dec 15, 2026"]}
+    {v: "0.2", name: "Brigadeiro Relativo", sum: ["Segunda versão, 15/12/2026", "Second version, Dec 15, 2026"]},
+    {v: "0.1", name: "Pudim Quântico", sum: ["Primeira versão, 14/12/2026", "First version, Dec 14, 2026"]}
   ];
 
   let lang = "pt";
