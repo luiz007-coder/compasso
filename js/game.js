@@ -967,6 +967,7 @@ function drawLogo(t) {
 $("sn1").src = R.iconURL("nota", "#ffcf6b", 2);
 $("iOpt").src = R.iconURL("engrenagem", null, 4); $("iAbout").src = R.iconURL("ajuda", null, 4);
 $("iSupport").src = R.iconURL("cifrao", null, 4); $("iBug").src = R.iconURL("inseto", null, 4);
+[["iOpt", "engrenagem"], ["iAbout", "ajuda"], ["iSupport", "cifrao"], ["iBug", "inseto"]].forEach(([id, n]) => { const h = document.createElement("img"); h.className = "h"; h.alt = ""; h.src = R.iconURL(n, "#ffffff", 4); $(id).after(h); });
 const splashT = [setTimeout(() => $("sDev").classList.add("show"), 400), setTimeout(() => $("sQuote").classList.add("show"), 2200), setTimeout(() => $("sHint").classList.add("show"), 4600)];
 let splashDone = false;
 function leaveSplash() { if (splashDone) return; splashDone = true; splashT.forEach(clearTimeout); A.init(); A.setVol(OPT.mus / 100, OPT.sfx / 100); goMenu(); }
