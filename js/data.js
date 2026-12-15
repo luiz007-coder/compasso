@@ -27,10 +27,10 @@ window.DATA = (() => {
   };
 
   const SONGS = {
-    menu: {bpm: 66, style: "menu", lead: "caixinha", form: "A B A C", parts: {
-      A: ["Am F C G", "E5/1 A5/1 C6/1 B5/1 | A5/2 C6/1 A5/1 | G5/1 E5/1 G5/1 C6/1 | B5/3 -/1"],
-      B: ["Am F C E", "C6/1 B5/1 A5/1 E5/1 | F5/2 A5/1 C6/1 | E6/1.5 D6/0.5 C6/1 G5/1 | G#5/3 -/1"],
-      C: ["Dm Am E Am", "F5/1 A5/1 D6/1 C6/1 | C6/1 B5/1 A5/2 | G#5/1 B5/1 E6/1 D6/1 | C6/1 B5/0.5 A5/0.5 A5/2"]}},
+    menu: {bpm: 54, style: "menu", lead: "piano", leadVel: 0.3, form: "A B A C", parts: {
+      A: ["Am F C E", "E5/4 | C5/2 A4/2 | G5/3 E5/1 | G#5/4"],
+      B: ["Am F C G", "A5/3 B5/1 | C6/2 A5/2 | G5/2 E5/2 | D5/4"],
+      C: ["Dm Am E Am", "F5/3 E5/1 | C5/2 E5/2 | B4/2 G#4/2 | A4/4"]}},
 
     infancia: {bpm: 88, style: "brinca", play: "xiloLead", mood: "Primeiros passos", form: "A B A C B D", parts: {
       A: ["C F G C", "C5/0.5 C5/0.5 G5/1 G5/1 E5/1 | A5/1 A5/1 F5/2 | G5/1 F5/1 E5/1 D5/1 | C5/2 -/2"],
@@ -42,22 +42,22 @@ window.DATA = (() => {
       B: ["F C G C", "A5/0.5 A5/0.5 A5/1 C6/1 A5/1 | G5/0.5 G5/0.5 G5/1 E5/2 | F5/1 E5/1 D5/1 B4/1 | C5/2 -/2"],
       C: ["Am F G C", "C6/1 E6/1 C6/1 A5/1 | F5/1 A5/1 C6/2 | B5/0.5 C6/0.5 D6/1 G5/2 | C6/4"]}},
 
-    adol_rebelde: {bpm: 138, style: "rock", play: "guitLead", mood: "Rebelde", form: "A A B C A B C C", parts: {
-      A: ["Em C G D", "E5/0.5 E5/0.5 G5/1 E5/0.5 D5/0.5 E5/1 | G5/0.5 G5/0.5 A5/1 G5/0.5 E5/0.5 C5/1 | B5/1 B5/0.5 A5/0.5 G5/1 D5/1 | F#5/2 A5/2"],
-      B: ["Em C G D", "B5/0.5 B5/0.5 B5/0.5 A5/0.5 G5/1 E5/1 | C6/1 B5/0.5 G5/0.5 E5/2 | D6/0.5 D6/0.5 B5/1 G5/0.5 A5/0.5 B5/1 | A5/3 -/1"],
-      C: ["C D Em Em", "E6/1 E6/1 D6/1 B5/1 | D6/1 C6/1 A5/2 | B5/1.5 G5/0.5 E5/1 G5/1 | E5/2 -/2"]}},
-    adol_sonhadora: {bpm: 92, style: "dream", play: "bell", mood: "Sonhadora", form: "A B A B A C", parts: {
+    adol_rebelde: {bpm: 132, style: "colegio", play: "guitLead", mood: "Rebelde", form: "A A B C A B C C", parts: {
+      A: ["G D Em C", "B5/1 B5/1 A5/1 G5/1 | A5/1 A5/1 F#5/1 D5/1 | E5/1 G5/1 B5/1 E6/1 | E6/2 D6/1 C6/1"],
+      B: ["Em C G D", "G5/1 B5/1 E6/2 | E6/1 D6/1 C6/2 | B5/1 D6/1 G6/2 | F#6/2 A5/2"],
+      C: ["C D G G", "E6/1 E6/1 D6/1 C6/1 | D6/1 D6/1 A5/2 | B5/1 D6/1 G6/1 D6/1 | G5/4"]}},
+    adol_sonhadora: {bpm: 92, style: "indieL", play: "bell", mood: "Sonhadora", form: "A B A B A C", parts: {
       A: ["D Bm G A", "F#5/1 A5/1 D6/2 | C#6/1 B5/1 F#5/2 | G5/1 B5/1 D6/1 E6/1 | C#6/3 -/1"],
       B: ["G A F#m Bm", "B5/1 D6/1 G6/2 | F#6/1 E6/1 C#6/2 | A5/1 C#6/1 F#6/1 E6/1 | D6/3 -/1"],
       C: ["G A D D", "D6/1 B5/1 G5/1 B5/1 | A5/1 C#6/1 E6/2 | F#6/1 E6/1 D6/1 A5/1 | D6/4"]}},
-    adol_amigos: {bpm: 120, style: "pop", play: "pluck", mood: "Entre amigos", form: "A B C A B C", parts: {
-      A: ["G D Em C", "D5/0.5 G5/0.5 G5/0.5 A5/0.5 B5/1 G5/1 | A5/0.5 F#5/0.5 D5/1 A5/1 F#5/1 | G5/0.5 B5/0.5 E6/1 D6/0.5 B5/0.5 G5/1 | E5/1 G5/1 C6/2"],
-      B: ["G D Em C", "B5/1 D6/1 B5/0.5 A5/0.5 G5/1 | F#5/1 A5/1 D6/2 | E6/0.5 D6/0.5 B5/1 G5/1 B5/1 | C6/1 B5/1 A5/2"],
-      C: ["C D G Em C D G G", "E6/1 E6/1 D6/1 C6/1 | D6/2 A5/2 | B5/1 D6/1 G6/2 | E6/1 D6/1 B5/2 | C6/1 E6/1 G6/1 E6/1 | F#6/1 E6/1 D6/1 A5/1 | G6/2 D6/1 B5/1 | G5/4"]}},
-    adol_banda: {bpm: 150, style: "punk", play: "guitLead", mood: "Garagem", form: "A A B C A C", parts: {
-      A: ["G C D G", "G5/0.5 G5/0.5 B5/0.5 D6/0.5 D6/1 B5/1 | C6/0.5 C6/0.5 E6/0.5 C6/0.5 G5/2 | A5/0.5 A5/0.5 B5/0.5 C6/0.5 D6/1 F#5/1 | G5/3 -/1"],
-      B: ["Em C G D", "B5/1 B5/0.5 A5/0.5 G5/1 E5/1 | E6/1 D6/0.5 C6/0.5 G5/2 | D6/0.5 D6/0.5 B5/1 G5/1 B5/1 | A5/2 D6/2"],
-      C: ["C D Em C D G", "E6/1 E6/1 D6/1 C6/1 | D6/1 D6/1 C6/1 A5/1 | B5/0.5 B5/0.5 G5/1 E5/2 | E6/1 D6/1 C6/1 G5/1 | F#5/1 A5/1 D6/2 | G6/4"]}},
+    adol_amigos: {bpm: 116, style: "indie", play: "pluck", mood: "Entre amigos", form: "A B C A B C", parts: {
+      A: ["G D Em C", "D5/1 G5/1 B5/1 G5/1 | A5/1 F#5/1 D5/2 | E5/1 G5/1 B5/1 D6/1 | C6/2 E5/2"],
+      B: ["G D Em C", "B5/1 D6/1 B5/1 G5/1 | A5/2 D6/2 | B5/1 G5/1 E5/1 G5/1 | E5/2 G5/2"],
+      C: ["C D G Em C D G G", "E6/1 D6/1 C6/1 G5/1 | F#5/1 A5/1 D6/2 | D6/1 B5/1 G5/2 | G5/1 B5/1 E6/2 | E6/1 D6/1 C6/1 E6/1 | D6/1 C6/1 A5/2 | B5/1 D6/1 G6/2 | G5/4"]}},
+    adol_banda: {bpm: 144, style: "colegio", play: "guitLead", mood: "Garagem", form: "A A B C A C", parts: {
+      A: ["G C D G", "G5/1 B5/1 D6/1 B5/1 | C6/1 E6/1 G5/2 | A5/1 D6/1 F#6/1 D6/1 | G6/2 D6/2"],
+      B: ["Em C G D", "E6/1 B5/1 G5/1 B5/1 | C6/1 E6/1 G6/2 | D6/1 B5/1 G5/1 B5/1 | A5/2 F#5/2"],
+      C: ["C D Em C D G", "E6/1 E6/1 G6/1 E6/1 | F#6/1 F#6/1 A6/1 F#6/1 | G6/1 E6/1 B5/2 | C6/1 E6/1 G6/2 | F#6/1 D6/1 A5/2 | G5/4"]}},
 
     adulto_corrida: {bpm: 126, style: "eletro", play: "leadSq", mood: "Correria", form: "A A B A B C A C", parts: {
       A: ["Am F C G", "A5/0.5 C6/0.5 E6/0.5 A5/0.5 C6/0.5 E6/0.5 A6/1 | F6/0.5 E6/0.5 C6/0.5 A5/0.5 F5/1 A5/1 | G5/0.5 C6/0.5 E6/0.5 G5/0.5 C6/0.5 E6/0.5 G6/1 | D6/1 B5/1 G5/2"],

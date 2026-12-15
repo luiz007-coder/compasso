@@ -291,3 +291,5 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .ibtn:hover img.h,.ibtn:focus-visible img.h,.ibtn.gpf img.h{display:block}
 .px:hover *,.px:focus-visible *,.px.gpf *{color:#1a1238}
 #bLatM,#bLatP{font-family:"Press Start 2P",monospace;font-size:10px}
+#tLang{display:inline-flex;align-items:center;gap:8px}
+#tLang .flag{width:24px;height:17px;image-rendering:pixelated;box-shadow:0 0 0 2px #07051a}

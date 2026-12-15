@@ -126,8 +126,10 @@ window.AUD = (() => {
       cut: 2800, out: dist, parts: [[1, 1, "sawtooth"], [1, 0.7, "square", 8]]})),
     toy: (m, t, dur, v = 1) => voice(t, {freq: mtof(m), dur: Math.max(dur, 0.2), a: 0.002, d: 0.5, s: 0.2, r: 0.3, gain: 0.16 * v,
       cut: 3000, cutEnd: 1200, send: 0.3, parts: [[1, 1, "triangle"], [2, 0.25, "sine"], [4, 0.08, "sine"]]}),
-    guitLead: (m, t, dur, v = 1) => voice(t, {freq: mtof(m), dur: Math.max(dur, 0.2), a: 0.004, d: 0.4, s: 0.7, r: 0.25, gain: 0.09 * v,
-      cut: 3400, q: 2, out: dist, vib: [5.5, 18], parts: [[1, 1, "sawtooth"], [2, 0.4, "square", 5]]}),
+    guitLead: (m, t, dur, v = 1) => voice(t, {freq: mtof(m), dur: Math.max(dur, 0.2), a: 0.004, d: 0.5, s: 0.55, r: 0.25, gain: 0.1 * v,
+      cut: 2600, cutEnd: 1500, cutT: 0.4, q: 1.5, send: 0.25, vib: [5.5, 12], parts: [[1, 1, "sawtooth"], [1, 0.5, "triangle", 7], [2, 0.12, "sine"]]}),
+    gtr: (m, t, dur, v = 1) => voice(t, {freq: mtof(m), dur, a: 0.003, d: 0.6, s: 0.25, r: 0.12, gain: 0.045 * v,
+      cut: 3000, cutEnd: 1100, cutT: 0.35, send: 0.15, parts: [[1, 1, "sawtooth"], [2, 0.3, "triangle"], [1, 0.5, "triangle", 6]]}),
     bell: (m, t, dur, v = 1) => voice(t, {freq: mtof(m), dur: Math.max(dur, 0.4), a: 0.003, d: 1.6, s: 0.25, r: 1.2, gain: 0.16 * v,
       send: 0.7, parts: [[1, 1, "sine"], [2.76, 0.3, "sine"], [5.4, 0.12, "sine"], [1, 0.3, "triangle", 7]]}),
     pluck: (m, t, dur, v = 1) => voice(t, {freq: mtof(m), dur: Math.max(dur, 0.2), a: 0.002, d: 0.35, s: 0.3, r: 0.2, gain: 0.2 * v,
@@ -169,7 +171,7 @@ window.AUD = (() => {
   };
 
   const LOUD = {piano: 0.48, bell: 0.82, caixinha: 3, epiano: 1.95, flauta: 0.7, guitLead: 1.5, leadSq: 1.45, pluck: 1.15, sax: 1.65, toy: 1.05, xiloLead: 1.1};
-  const BACKVOL = {brinca: 4, urbano: 0.85, beatles: 0.85, jazz: 0.95, classico: 2, caixa: 2.6, marcha: 1.25, rock: 1, dream: 1.2, pop: 0.85, punk: 1, eletro: 1.25, warm: 0.9, folk: 0.62, swing: 0.68, balada: 0.9, lofi: 0.92, velho: 0.85, saudade: 1.5, requiem: 1.1};
+  const BACKVOL = {menu: 0.55, colegio: 1, indie: 1, indieL: 1, brinca: 4, urbano: 0.85, beatles: 0.85, jazz: 0.95, classico: 2, caixa: 2.6, marcha: 1.25, rock: 1, dream: 1.2, pop: 0.85, punk: 1, eletro: 1.25, warm: 0.9, folk: 0.62, swing: 0.68, balada: 0.9, lofi: 0.92, velho: 0.85, saudade: 1.5, requiem: 1.1};
   function lead(kind, m, t, dur, v = 1) {
     if (!ac) return null;
     const prev = OUT; OUT = leadBus;
@@ -199,9 +201,45 @@ window.AUD = (() => {
     if (kind === "choose") [72, 76, 79].forEach((m, i) => voice(t + i * 0.07, {freq: mtof(m + 12), dur: 0.3, d: 0.3, gain: 0.12, type: "triangle", out: sfxBus, send: 0.3}));
   }
 
+  function strum([r, th, fi], t, dur, v, up) {
+    const vs = [r, fi, r + 12, th + 12, fi + 12];
+    (up ? vs.slice(2).reverse() : vs).forEach((m, k) => INST.gtr(m, t + k * 0.009, dur, v * (up ? 0.6 : 1)));
+  }
   const STYLES = {
     menu(t, i, [r, th, fi], e8, v) {
-      if (i === 0) { [r + 12, th + 12, fi + 12].forEach(m => INST.pad(m, t, e8 * 8 * 0.95, v)); INST.cello(r - 12, t, e8 * 7.6, v * 0.8); }
+      if (i === 0) { [r + 12, th + 12, fi + 12].forEach(m => INST.pad(m, t, e8 * 8.6, v * 0.8)); INST.pad(r, t, e8 * 8.6, v * 0.7); INST.piano(r, t, e8 * 6, v * 0.1); }
+      if (i === 4) INST.piano(fi + 12, t, e8 * 4, v * 0.05);
+    },
+    colegio(t, i, ch, e8, v, last) {
+      const [r] = ch;
+      if (last) { if (i === 0) { strum(ch, t, e8 * 8, v); INST.kick(t); INST.bass(r - 12, t, e8 * 8, v); } return; }
+      if (i === 0 || i === 4 || i === 5) INST.kick(t, 0.8);
+      if (i === 2 || i === 6) INST.snare(t, 0.6);
+      INST.hat(t, i % 2 ? 0.5 : 0.9);
+      INST.bass(r - 12, t, e8 * 0.85, v * (i % 2 ? 0.75 : 1));
+      if ([0, 3, 4, 6].includes(i)) strum(ch, t, e8 * (i === 0 || i === 4 ? 2.6 : 1.4), v * (i === 0 ? 1 : 0.75), i === 3);
+    },
+    indie(t, i, ch, e8, v, last) {
+      const [r, th, fi] = ch;
+      if (last) { if (i === 0) { strum(ch, t, e8 * 8, v); INST.bass(r - 12, t, e8 * 8, v); [r, th, fi].forEach((m, k) => INST.xilo(m + 24, t + k * 0.1, e8, v * 0.4)); } return; }
+      if (i === 0 || i === 3) INST.kick(t, 0.7);
+      if (i === 4) INST.snare(t, 0.5);
+      if (i === 2 || i === 6) INST.clap(t);
+      INST.shaker(t, i % 2 ? 0.5 : 0.8);
+      if (i === 0 || i === 3 || i === 4 || i === 6) INST.bass((i === 6 ? fi : r) - 12, t, e8 * 1.6, v);
+      if ([0, 2, 3, 5, 6, 7].includes(i)) strum(ch, t, e8 * 1.6, v * (i === 0 ? 0.9 : 0.6), i % 2 === 1);
+      if (i === 7) INST.xilo([r, th, fi][Math.random() * 3 | 0] + 24, t, e8, v * 0.3);
+    },
+    indieL(t, i, ch, e8, v, last) {
+      const [r, th, fi] = ch;
+      if (i === 0) [r + 12, th + 12, fi + 12].forEach(m => INST.pad(m, t, e8 * 8 * 0.95, v * 0.6));
+      if (last) { if (i === 0) { strum(ch, t, e8 * 8, v * 0.8); INST.bass(r - 12, t, e8 * 8, v); } return; }
+      if (i === 0) INST.kick(t, 0.6);
+      if (i === 4) INST.snare(t, 0.4);
+      INST.shaker(t, i % 2 ? 0.35 : 0.55);
+      if (i === 0 || i === 4) INST.bass((i ? fi : r) - 12, t, e8 * 3.5, v);
+      if (i === 0 || i === 3 || i === 6) strum(ch, t, e8 * 2.5, v * (i ? 0.5 : 0.75), i === 3);
+      INST.xilo([r, fi, r + 12, th + 12, fi + 12, th + 12, r + 12, fi][i] + 12, t, e8 * 2, v * 0.18);
     },
     caixa(t, i, [r, th, fi], e8, v, last) {
       if (last) { if (i === 0) { INST.bass(r - 12, t, e8 * 8, v); [r, th, fi].forEach(m => INST.nylon(m + 12, t, e8, v * 0.7)); } return; }

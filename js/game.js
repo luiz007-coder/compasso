@@ -103,7 +103,7 @@ function parseSong(key) {
     chords.push(...cs);
   }
   chords.unshift(chords[0]); chords.push(chords[chords.length - 1]);
-  return {bpm: S.bpm, style: S.style, vel: S.vel || 1, lead: S.lead, play: S.play || "piano", mood: S.mood, chords, notes, harm: notes};
+  return {bpm: S.bpm, style: S.style, vel: S.vel || 1, lead: S.lead, leadVel: S.leadVel, play: S.play || "piano", mood: S.mood, chords, notes, harm: notes};
 }
 
 let G = null;
@@ -307,9 +307,22 @@ function hitNote(n, dt, src) {
   if (n.hold) { n.st = 1; n.res0 = res; n.by = src; n.v = playNote(n.midi, n.end - n.t + 0.6, vel); }
   else { n.st = 2; playNote(n.midi, clamp(n.dur, 0.45, 1.6), vel); judge(n, res, songTime()); }
 }
-function hitNext(src) {
+const AIM = {x: 0, y: 0, on: false};
+addEventListener("pointermove", e => { AIM.x = e.clientX; AIM.y = e.clientY; AIM.on = true; });
+function aimNote(px, py) {
+  const t = songTime(), wOk = P.win[2] + 0.03, rad = Math.max(34, 16 * innerWidth / NW);
+  let best = null, bd = 9;
+  for (const n of P.notes) {
+    if (n.st !== 0) continue;
+    if (n.t - t > wOk) break;
+    const dt = Math.abs(t - n.t), q = notePos(n);
+    if (dt <= wOk && dt < bd && Math.hypot(q.px - px, q.py - py) <= rad) { best = n; bd = dt; }
+  }
+  return best;
+}
+function hitNext(src, px, py) {
   if (!P || P.paused || P.done || P.lanes) return;
-  const n = closestNote(-1);
+  const n = px != null ? aimNote(px, py) : src[0] === "k" && AIM.on ? aimNote(AIM.x, AIM.y) : closestNote(-1);
   if (n) hitNote(n, Math.abs(songTime() - n.t), src);
 }
 function closestNote(lane) {
@@ -398,6 +411,7 @@ function drawLanes() {
 function drawStars() {
   const t = songTime(), fade = P.ch.fade;
   ox.clearRect(0, 0, NW, NH);
+  ox.fillStyle = "rgba(7,5,26,0.22)"; ox.fillRect(0, 0, NW, NH);
   let next = null;
   for (let k = P.notes.length - 1; k >= 0; k--) {
     const n = P.notes[k];
@@ -413,13 +427,16 @@ function drawStars() {
     if (n.st === 0) next = n;
     const pre = Math.max(0, n.t - t), appear = Math.min(1, (t - (n.t - ap)) / 0.2);
     const alpha = appear * (n.st === 1 ? 1 : fade);
-    R.disc(ox, X, Y, 9, "#07051a", 0.6 * alpha);
+    R.disc(ox, X, Y, 11, "#07051a", 0.9 * alpha);
+    R.ring(ox, X, Y, 12, "#07051a", 0.7 * alpha);
     if (n.hold) R.ring(ox, X, Y, 10, cat.col, alpha * 0.9);
     if (n.st === 1) {
       R.arc(ox, X, Y, 12, Math.min(1, (t - n.t) / (n.end - n.t)), cat.col);
       R.iconC(ox, cat.icon, X, Y - (Math.sin(t * 20) > 0 ? 1 : 0), cat.col, 1);
     } else {
-      R.ring(ox, X, Y, 9 + Math.round(pre / ap * 18), cat.col, alpha * (fade < 1 ? 0.6 : 1), pre < 0.12 ? 2 : 1);
+      const rr = 9 + Math.round(pre / ap * 18);
+      R.ring(ox, X, Y, rr + 1, "#07051a", alpha * 0.8); R.ring(ox, X, Y, rr - 1, "#07051a", alpha * 0.5);
+      R.ring(ox, X, Y, rr, cat.col, alpha * (fade < 1 ? 0.7 : 1), pre < 0.12 ? 2 : 1);
       R.iconC(ox, cat.icon, X, Y, cat.col, alpha);
     }
   }
@@ -721,11 +738,12 @@ function playMenuMusic() {
   if (menuOn || !A.ready || !MENU_SCREENS.has(current) && current !== "splash") return;
   menuOn = true;
   const s = parseSong("menu");
-  const loop = () => {
+  const loop = t0 => {
     if (!menuOn) return;
-    A.playBacking({...s, melody: s.notes, harm: []}, A.now() + 0.2, new Set(), () => { if (menuOn && MENU_SCREENS.has(current)) loop(); else menuOn = false; });
+    if (!MENU_SCREENS.has(current) && current !== "splash") { menuOn = false; return; }
+    A.playBacking({...s, melody: s.notes, harm: [], loop: true}, t0, new Set(), null, end => loop(end));
   };
-  loop();
+  loop(A.now() + 0.2);
 }
 function stopMenuMusic() { menuOn = false; A.stopBacking(); }
 
@@ -812,7 +830,7 @@ addEventListener("pointerdown", e => {
   if (P.lanes) {
     const top = innerHeight - bandPx;
     if (e.clientY >= top) laneDown(clamp(Math.floor(((e.clientY - top) / LS - LPAD) / LGAP), 0, P.n - 1), "p" + e.pointerId);
-  } else hitNext("p" + e.pointerId);
+  } else { AIM.x = e.clientX; AIM.y = e.clientY; AIM.on = true; hitNext("p" + e.pointerId, e.clientX, e.clientY); }
 }, {passive: false});
 addEventListener("pointerup", e => release("p" + e.pointerId));
 addEventListener("keyup", e => { if (current === "calib" && e.code === "Space") e.preventDefault(); });
@@ -823,7 +841,7 @@ addEventListener("keydown", e => {
     if (e.code === "Escape" || e.code === "KeyP") { pauseGame(); return; }
     if (e.repeat || counting()) { if (e.code === "Space") e.preventDefault(); return; }
     if (P.lanes) { const k = IN.KEYS[P.n].indexOf(e.code); if (k >= 0) { e.preventDefault(); laneDown(k, "k" + e.code); } }
-    else if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); hitNext("k" + e.code); }
+    else if (["Space", "Enter", "KeyZ", "KeyX"].includes(e.code)) { e.preventDefault(); hitNext("k" + e.code); }
     return;
   }
   if (current === "calib" && (e.code === "Space" || e.code === "Enter") && (CAL.on || document.activeElement === document.body)) { e.preventDefault(); if (!e.repeat) CAL.on ? calTap() : calStart(); return; }
@@ -1042,8 +1060,8 @@ toggle("tWx", "wx"); toggle("tTxt", "txt"); toggle("tRum", "rum"); toggle("tCam"
 cycler("tGuide", "guide", "guides", 1);
 cycler("tNote", "nsize", "nsizes", 1, () => layout(true));
 cycler("tScale", "scale", "scales", 1, () => layout(true));
-const LANGS = [["pt", "PORTUGUÊS"], ["en", "ENGLISH"]];
-const paintLang = () => { $("tLang").textContent = (LANGS.find(l => l[0] === OPT.lang) || LANGS[0])[1]; };
+const LANGS = [["pt", "PT-BR", '<svg class="flag" viewBox="0 0 16 11" shape-rendering="crispEdges"><rect width="16" height="11" fill="#1f9e4a"/><path d="M8 1L14 5.5L8 10L2 5.5Z" fill="#ffd23c"/><rect x="6" y="4" width="4" height="3" fill="#24419a"/><rect x="7" y="3" width="2" height="5" fill="#24419a"/><rect x="6" y="5" width="4" height="1" fill="#e9e6f5"/></svg>'], ["en", "EN", '<svg class="flag" viewBox="0 0 16 11" shape-rendering="crispEdges"><rect width="16" height="11" fill="#e9e6f5"/><g fill="#c8323c"><rect y="0" width="16" height="1"/><rect y="2" width="16" height="1"/><rect y="4" width="16" height="1"/><rect y="6" width="16" height="1"/><rect y="8" width="16" height="1"/><rect y="10" width="16" height="1"/></g><rect width="7" height="6" fill="#2a3a8c"/><g fill="#e9e6f5"><rect x="1" y="1" width="1" height="1"/><rect x="3" y="1" width="1" height="1"/><rect x="5" y="1" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/></g></svg>']];
+const paintLang = () => { const l = LANGS.find(x => x[0] === OPT.lang) || LANGS[0]; $("tLang").innerHTML = l[2] + "<span>" + l[1] + "</span>"; };
 PAINTS.push(paintLang);
 $("tLang").onclick = () => { OPT.lang = OPT.lang === "pt" ? "en" : "pt"; I18N.lang = OPT.lang; A.sfx("click"); saveOpt(); refreshTexts(); };
 const paintFull = () => { const on = !!document.fullscreenElement; $("tFull").setAttribute("aria-pressed", on); $("tFull").textContent = on ? T("yes") : T("no"); };
@@ -1090,7 +1108,7 @@ function renderControls() {
     IN.setHard(true); h += row(T("ctlHard"), IN.PAD[8].map(b => gl("pad", b)).join(""));
     IN.setHard(was);
   } else for (const n of [2, 4, 6, 8]) h += row(T("ctlN", n), IN.KEYS[n].map(k => gl("kb", k)).join(""));
-  h += row(T("ctlStars"), pad ? gl("pad", 0) : gl("kb", "Space") + " <small>" + T("holdLong") + "</small>");
+  h += row(T("ctlStars"), pad ? gl("pad", 0) : T("ctlMouse") + " " + gl("kb", "Z") + gl("kb", "X") + " <small>" + T("holdLong") + "</small>");
   h += row(T("ctlPause"), pad ? gl("pad", 9) : gl("kb", "Escape"));
   h += row(T("ctlNav"), pad ? gl("pad", 12) + gl("pad", 13) + gl("pad", 0) + gl("pad", 1) : gl("kb", "↑") + gl("kb", "↓") + gl("kb", "Enter") + gl("kb", "Escape"));
   $("ctList").innerHTML = h;
