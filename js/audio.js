@@ -10,7 +10,10 @@ window.AUD = (() => {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       master = ac.createDynamicsCompressor();
       master.threshold.value = -14; master.ratio.value = 3;
-      master.connect(ac.destination);
+      const lim = ac.createDynamicsCompressor();
+      lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
+      const trim = ac.createGain(); trim.gain.value = 0.85;
+      master.connect(trim); trim.connect(lim); lim.connect(ac.destination);
       musBus = ac.createGain(); sfxBus = ac.createGain();
       toneF = ac.createBiquadFilter(); toneF.type = "lowpass"; toneF.frequency.value = 16000;
       musBus.connect(toneF); toneF.connect(master); sfxBus.connect(master);
@@ -74,7 +77,9 @@ window.AUD = (() => {
     if (o.send) { const sg = ac.createGain(); sg.gain.value = o.send; g.connect(sg); sg.connect(verbIn); }
     return {release(at) {
       at = Math.max(at, ac.currentTime);
-      g.gain.cancelScheduledValues(at); g.gain.setTargetAtTime(0.0001, at, 0.08);
+      if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(at);
+      else { const v = g.gain.value; g.gain.cancelScheduledValues(at); g.gain.setValueAtTime(v, at); }
+      g.gain.setTargetAtTime(0.0001, at, 0.08);
       oscs.forEach(x => { try { x.stop(at + 0.5); } catch (e) {} });
     }};
   }
@@ -156,9 +161,12 @@ window.AUD = (() => {
     voice(t, {freq: acc ? 1760 : 1320, dur: 0.05, d: 0.06, gain: acc ? 0.5 : 0.35, type: "square", cut: 6000, out: master});
     voice(t, {freq: acc ? 880 : 660, dur: 0.04, d: 0.05, gain: 0.25, type: "sine", out: master});
   }
+  const lastSfx = {};
   function sfx(kind) {
     if (!ac) return;
     const t = ac.currentTime;
+    if (lastSfx[kind] != null && t - lastSfx[kind] < 0.06) return;
+    lastSfx[kind] = t;
     if (kind === "hover") voice(t, {freq: mtof(91), dur: 0.05, d: 0.05, gain: 0.12, type: "square", out: sfxBus});
     if (kind === "click") { voice(t, {freq: mtof(84), dur: 0.06, d: 0.06, gain: 0.18, type: "square", out: sfxBus});
       voice(t + 0.05, {freq: mtof(91), dur: 0.08, d: 0.08, gain: 0.14, type: "square", out: sfxBus}); }
@@ -294,7 +302,7 @@ window.AUD = (() => {
       if (!ac) return;
       const horizon = ac.currentTime + 0.25;
       while (mi < mel.length && startT + mel[mi].beat * e8 * 2 < horizon) {
-        const n = mel[mi++]; INST[song.lead || "caixinha"](n.midi, startT + n.beat * e8 * 2, n.dur * e8 * 2 * 0.95, song.leadVel || 0.9);
+        const n = mel[mi++]; INST[song.lead || "caixinha"](n.midi, startT + n.beat * e8 * 2, n.dur * e8 * 2 * 0.95, (song.leadVel || 0.9) * (n.v || 1));
       }
       while (hi < harm.length && startT + harm[hi].beat * e8 * 2 < horizon) {
         const n = harm[hi++], t = startT + n.beat * e8 * 2, ch = song.chords[Math.min(song.chords.length - 1, Math.floor(n.beat / 4))];
