@@ -21,7 +21,6 @@ const DIFFS = [
   {win: [0.035, 0.07, 0.11], speed: 0.72, base: 4, cap: 8, gap: 0.15, bpm: 120, drain: 0.15}
 ];
 const dName = i => T("diffs")[i][0], dDesc = i => T("diffs")[i][1];
-const SEASON_COL = ["#ff8fb1", "#ffcf6b", "#e07a3a", "#c8d4ff"];
 const fmt = v => Math.round(v).toLocaleString(I18N.lang === "en" ? "en-US" : "pt-BR");
 
 const SCREENS = ["splash", "menu", "modeScr", "freeScr", "options", "calib", "news", "controls", "about", "loading", "nameScr", "card", "hud", "pause", "results", "choice", "epi"];
@@ -109,7 +108,7 @@ function parseSong(key) {
 
 let G = null;
 function newGame(name, mode) {
-  return {name, mode, chapter: 0, birthYear: new Date().getFullYear(), birthSeason: Math.random() * 4 | 0, songKeys: [], stats: {amor: 0, amizade: 0, familia: 0, ambicao: 0, sonhos: 0, coragem: 0, arrependimento: 0, saude: 0, bondade: 0, alegria: 0, dinheiro: 0},
+  return {name, mode, chapter: 0, birthYear: new Date().getFullYear(), songKeys: [], stats: {amor: 0, amizade: 0, familia: 0, ambicao: 0, sonhos: 0, coragem: 0, arrependimento: 0, saude: 0, bondade: 0, alegria: 0, dinheiro: 0},
     flags: {parents: true}, cats: {}, chap: [], logs: [], life: [], moods: [], deathAge: 0};
 }
 function layersNow() {
@@ -181,16 +180,10 @@ function wxTick(dt) {
   if (playing && scene && scene.stormy && Math.random() < dt * 0.25) { WX.flash = 1; setTimeout(() => A.sfx("thunder"), 200 + Math.random() * 500); rumble(400, 0.5, 0.3); }
   A.ready && A.setTone(playing && OPT.wx ? clamp(0.6 + WX.mood * 0.6, 0.15, 1) : 1);
 }
-let SEASON = null;
-function seasonAt(prog) {
-  const v = (G ? G.birthSeason || 0 : 0) + clamp(prog) * 4, i = Math.floor(v) % 4, f = clamp(((v % 1) - 0.82) / 0.18), w = [0, 0, 0, 0];
-  w[i] += 1 - f; w[(i + 1) % 4] += f;
-  return {w, i: f > 0.5 ? (i + 1) % 4 : i};
-}
 const wxNow = () => {
   const jump = WX.jt < 0.3 ? WX.jt / 0.3 : 0;
   if (P && P.free) return {lvl: P.free.lvl, breath: P.free.breath, dead: P.free.dead, jump, flash: WX.flash * 0.5};
-  return {mood: OPT.wx ? WX.mood : 0.35, flash: WX.flash, jump, season: SEASON && SEASON.w};
+  return {mood: OPT.wx ? WX.mood : 0.35, flash: WX.flash, jump};
 };
 const MILESTONES = [10, 25, 50, 100];
 function rumble(ms, strong, weak) {
@@ -212,7 +205,6 @@ function startChapter(i) {
   const song = parseSong(key);
   G.moods[i] = song.mood; pendingSong = song;
   P = null; WX.mood = 0.35;
-  SEASON = seasonAt(0);
   setScene(ch.scene, whoFor(i)); cv.style.filter = "";
   const endAge = i === 4 ? G.deathAge : ch.ages[1], L = layersNow();
   $("cAge").textContent = T("chapAges", ch.roman, ch.ages[0], endAge) + " · " + (G.birthYear + ch.ages[0]) + "–" + (G.birthYear + endAge);
@@ -239,7 +231,7 @@ function beginSong() {
     endT: song.chords.length * 4 * spb, amp: laneKeys.map(() => 0), press: laneKeys.map(() => 0), sparks: [],
     snap: {life: G.life.length, cats: JSON.parse(JSON.stringify(G.cats))}};
   A.playBacking(song, t0, new Set(layers));
-  $("hChap").textContent = tr(ch.name); $("hAcc").textContent = "100%"; $("hCombo").textContent = ""; $("hProg").style.width = "0";
+  $("hChap").textContent = tr(ch.name); $("hMult").textContent = ""; $("hAcc").textContent = "100%"; $("hCombo").textContent = ""; $("hProg").style.width = "0";
   $("hProg").parentElement.classList.remove("breath"); $("hProg").style.background = "";
   if (lanes) buildLaneUI();
   show("hud");
@@ -353,11 +345,9 @@ function updateSong() {
   }
   if (P.free) return freeUpdate(t);
   const ch = P.ch, endAge = P.i === 4 ? G.deathAge : ch.ages[1], prog = clamp(t / P.endT), age = Math.floor(ch.ages[0] + (endAge - ch.ages[0]) * prog);
-  SEASON = seasonAt(prog);
-  if (age !== P.lastAge || SEASON.i !== P.lastSeason) {
-    P.lastAge = age; P.lastSeason = SEASON.i;
+  if (age !== P.lastAge) {
+    P.lastAge = age;
     $("hAge").textContent = T("years", age) + " · " + (G.birthYear + age);
-    const sn = $("hSeason"); sn.textContent = T("seasons")[SEASON.i]; sn.style.color = SEASON_COL[SEASON.i];
   }
   $("hProg").style.width = (prog * 100).toFixed(1) + "%";
   if (t > P.endT + 0.5) finishSong();
@@ -626,8 +616,8 @@ function narrative() {
   const N = G.name, out = [], ch = k => G.chap[k] || {acc: 0.7, hit: 0, tot: 0, maxCombo: 0}, acc = k => ch(k).acc, mood = k => tr(D.MOOD_LINES[G.moods[k]] || "");
   const logs = a => G.logs.filter(l => l.after === a).map(l => tr(l.text)).join(" ");
   const sheet = k => { const a = acc(k); return T(a > 0.9 ? "sh0" : a > 0.7 ? "sh1" : a > 0.45 ? "sh2" : "sh3"); };
-  const bs = T("seasons")[G.birthSeason || 0].toLowerCase(), by = G.birthYear || new Date().getFullYear();
-  out.push(T(acc(0) > 0.8 ? "n_c0" : acc(0) > 0.55 ? "n_c1" : "n_c2", N, bs, by));
+  const by = G.birthYear || new Date().getFullYear();
+  out.push(T(acc(0) > 0.8 ? "n_c0" : acc(0) > 0.55 ? "n_c1" : "n_c2", N, by));
   if (logs(0)) out.push(logs(0) + " " + sheet(0));
   out.push([mood(1), T(acc(1) > 0.75 ? "n_a1" : "n_a0"), logs(1), sheet(1)].filter(Boolean).join(" "));
   out.push([mood(2), T(acc(2) > 0.7 ? "n_d1" : "n_d0"), logs(2), sheet(2)].filter(Boolean).join(" "));
@@ -666,7 +656,7 @@ let epiTimers = [], epiFloat = false;
 function epilogue() {
   saveGame(null);
   G.chapter = 4; P = null;
-  SEASON = null; setScene("epilogo", {life: G.life}); cv.style.filter = "";
+  setScene("epilogo", {life: G.life}); cv.style.filter = "";
   show("epi"); epiFloat = true;
   $("eEnd").hidden = true; $("bSkip").hidden = false;
   $("eTop").textContent = G.name.toUpperCase();
@@ -989,10 +979,9 @@ let splashDone = false;
 function leaveSplash() { if (splashDone) return; splashDone = true; splashT.forEach(clearTimeout); A.init(); A.setVol(OPT.mus / 100, OPT.sfx / 100); goMenu(); }
 $("splash").addEventListener("click", leaveSplash);
 function goMenu() {
-  P = null; pendingFree = null; SEASON = null;
+  P = null; pendingFree = null;
   setScene("menu", null); cv.style.filter = "";
   $("bContinue").hidden = !loadGame();
-  $("newDot").hidden = seenNews();
   show("menu"); playMenuMusic();
 }
 document.querySelectorAll("[data-go]").forEach(b => {
@@ -1023,7 +1012,7 @@ $("bContinue").addEventListener("click", () => {
   A.sfx("click"); const g = loadGame(); if (!g) return;
   g.mode = g.mode === "trilhas" ? "cordas" : g.mode === "toque" ? "constelacao" : g.mode;
   g.stats.dinheiro = g.stats.dinheiro || 0;
-  g.birthYear = g.birthYear || new Date().getFullYear(); g.birthSeason = g.birthSeason || 0; g.songKeys = g.songKeys || [];
+  g.birthYear = g.birthYear || new Date().getFullYear(); g.songKeys = g.songKeys || [];
   G = g; startLoading(G.mode, true);
 });
 $("bContinue").addEventListener("mouseenter", () => A.sfx("hover"));
@@ -1035,13 +1024,8 @@ function linkBtn(id, url, key) {
 }
 linkBtn("bSupport", C.supportUrl, "tipSupport"); linkBtn("bBug", C.bugUrl, "tipBug");
 
-const seenNews = () => { try { return localStorage.getItem("compasso_seen") === C.version; } catch (e) { return true; } };
 function renderNews() {
-  try { localStorage.setItem("compasso_seen", C.version); } catch (e) {}
-  $("newDot").hidden = true;
-  const tags = {new: "tagNew", better: "tagBetter", fix: "tagFix"};
-  $("newsList").innerHTML = I18N.NEWS.map((v, k) => `<div class="nv${k ? " old" : ""}"><h4>v${v.v}<small>${v.name}</small></h4><ul>${
-    v.items.map(([tg, pt, en]) => `<li><span class="tg ${tg}">${T(tags[tg])}</span><span>${tr([pt, en])}</span></li>`).join("")}</ul></div>`).join("");
+  $("newsList").innerHTML = I18N.NEWS.map(v => `<p class="nv"><b>${T("verL")} ${v.v} ${v.name}</b> - ${tr(v.sum)}</p>`).join("");
 }
 
 const PAINTS = [];
@@ -1224,7 +1208,7 @@ function genSection(bpm, intro) {
   return {bpm, style, play, chords, notes, harm: notes, vel: 1, loop: true};
 }
 function startFree(mode) {
-  G = null; P = null; pendingFree = mode; lastFreeMode = null; SEASON = null;
+  G = null; P = null; pendingFree = mode; lastFreeMode = null;
   stopMenuMusic(); A.init(); A.setVol(OPT.mus / 100, OPT.sfx / 100);
   setScene("livre", {band: ["voce"]}); cv.style.filter = "";
   const d = DIFFS[OPT.diff], best = loadRecs()[mode + OPT.diff] || 0;
@@ -1249,7 +1233,7 @@ function beginFree() {
     endT: 1e9, amp: laneKeys.map(() => 0), press: laneKeys.map(() => 0), sparks: []};
   const F = P.free;
   F.queue.push(queueSection(t0)); F.queue.push(queueSection(F.queue[0].end));
-  $("hChap").innerHTML = `<span class="free">${T("freeTitle")}</span>`; $("hAcc").textContent = "0"; $("hCombo").textContent = ""; $("hSeason").textContent = "×1"; $("hSeason").style.color = "#ffcf6b";
+  $("hChap").innerHTML = `<span class="free">${T("freeTitle")}</span>`; $("hAcc").textContent = "0"; $("hCombo").textContent = ""; $("hMult").textContent = "×1"; $("hMult").style.color = "#ffcf6b";
   $("hProg").parentElement.classList.add("breath"); $("hProg").style.width = "100%"; $("hProg").style.background = "#7ee081";
   $("hBand").innerHTML = bandHTML([]);
   show("hud");
@@ -1307,7 +1291,7 @@ function freeJudge(n, res) {
   }
   F.lvl = lvl; F.mult = MULTS[lvl][1];
   $("hAcc").textContent = fmt(F.score);
-  $("hSeason").textContent = "×" + F.mult; $("hSeason").style.color = BEAMCOL[Math.min(4, lvl)];
+  $("hMult").textContent = "×" + F.mult; $("hMult").style.color = BEAMCOL[Math.min(4, lvl)];
   $("hCombo").textContent = P.combo >= 5 ? "×" + P.combo : "";
   $("hProg").style.width = (F.breath * 100).toFixed(1) + "%"; $("hProg").style.background = F.breath < 0.3 ? "#e8484a" : F.breath < 0.6 ? "#ffcf6b" : "#7ee081";
   if (F.breath <= 0 && !F.dead) freeOver();

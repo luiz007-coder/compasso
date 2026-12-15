@@ -201,7 +201,7 @@ window.DATA = (() => {
         {t: ["Cuidar das luzes", "Run the lights"], fx: {amizade: 1}, log: ["Aos 11, ficou cuidando das luzes no show de talentos. Foi a melhor parte.", "At 11, you ran the lights at the talent show. It was the best part."]},
         {t: ["Fingir que está doente", "Pretend to be sick"], fx: {arrependimento: 1}, log: ["Aos 11, fingiu estar doente no dia do show de talentos.", "At 11, you faked being sick on the day of the talent show."]}]},
 
-    {after: 1, age: 16, core: 1, when: G => G.flags.pet, event: true, text: ["O Biscoito ficou doente no inverno. Numa manhã de domingo, ele não acordou.", "Biscuit got sick in the winter. One Sunday morning, he didn't wake up."],
+    {after: 1, age: 16, core: 1, when: G => G.flags.pet, event: true, text: ["O Biscoito ficou doente. Numa manhã de domingo, ele não acordou.", "Biscuit got sick. One Sunday morning, he didn't wake up."],
       apply: G => { G.flags.pet = false; G.flags.petGone = true; }, log: ["Aos 16, perdeu o Biscoito. Foi a primeira vez que a casa ficou quieta demais.", "At 16, you lost Biscuit. It was the first time the house felt too quiet."], lost: "xilo"},
     {after: 1, age: 17, core: 1, when: G => G.flags.friend, text: ["Seu melhor amigo vai se mudar para longe. Vocês têm uma última tarde juntos.", "Your best friend is moving far away. You have one last afternoon together."],
       options: [

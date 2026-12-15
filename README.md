@@ -32,16 +32,10 @@ A vida é dividida em cinco fases, cada uma com a sua música e o seu cenário:
 - **Constelação**: as notas aparecem no cenário e você só usa o ESPAÇO na hora em que o anel fecha.
 - **Modo Livre**: sem escolhas, só você num palco escuro. A música nunca acaba e vai acelerando, a banda vai subindo no palco, as luzes acendem conforme você acerta e a sequência multiplica os pontos. Errou demais, acaba o fôlego. Tem recorde por modo e dificuldade.
 
-## Novidades da 0.2
+## Versões
 
-- Modo Livre, com palco próprio e música infinita.
-- Calibrar o som: uma tela pra acertar o atraso do seu fone ou caixa de som.
-- Pausa de verdade: recomeçar o capítulo, contagem antes de voltar e pausa sozinha quando você sai da janela.
-- Mais escolhas, com sorte e azar, decisões com tempo, escolhas que pedem certos atributos e consequências que aparecem na hora.
-- Músicas novas e instrumentos com som próprio. Quem entra na sua vida muda a melodia.
-- Estações do ano passando em cada fase, e o ano da sua vida correndo junto com a música.
-- Versão em inglês (Opções → Idioma).
-- Novidades dentro do jogo, clicando na versão no menu.
+- **Versão 0.1 Pudim Quântico** - primeira versão.
+- **Versão 0.2 Brigadeiro Relativo** - modo livre, calibrar o som, pausa nova, mais escolhas, músicas novas, instrumentos com som próprio, o ano passando e versão em inglês.
 
 ## Dificuldades
 

@@ -5,7 +5,7 @@ window.I18N = (() => {
       quote: "Toda vida é uma música.<br>Algumas notas a gente só escuta depois.",
       sub: "a vida em música", cont: "CONTINUAR", play: "JOGAR", free: "MODO LIVRE", soon: "EM BREVE",
       achSoon: "Conquistas: em breve", tipOpt: "Configurações", tipAbout: "Sobre", tipSupport: "Apoie o projeto", tipBug: "Relatar um bug",
-      linkSoon: "{0}: link em breve!", news: "novidades", close: "Fechar",
+      linkSoon: "{0}: link em breve!", close: "Fechar",
       howLive: "COMO VOCÊ QUER VIVER?", cordas: "CORDAS", recommended: "recomendado", stars: "CONSTELAÇÃO", forPC: "pra PC",
       cordasDesc: "As notas correm pelas cordas lá embaixo. Aperte o botão da corda quando passarem na linha. Cada pessoa na sua vida traz uma corda nova.",
       cordasNote: "Melhor com o controle", starsDesc: "As notas aparecem pelo céu. Aperte ESPAÇO quando o anel fechar. Só isso.",
@@ -32,7 +32,7 @@ window.I18N = (() => {
         "Trocando as folhas das árvores...", "Derretendo a neve do quintal..."],
       chapAges: "CAPÍTULO {0} · {1} A {2} ANOS", tipCordas: "Aperte o botão da corda quando a nota passar na linha. Hoje são {0} cordas. ",
       tipStars: "Aperte ESPAÇO quando o anel fechar na nota. ", startPad: "aperte {0} para começar", startKb: "clique ou aperte ESPAÇO para começar",
-      years: "{0} anos", seasons: ["Primavera", "Verão", "Outono", "Inverno"], you: "você (piano)", drums: "bateria",
+      years: "{0} anos", you: "você (piano)", drums: "bateria",
       pause: "Pausar", perfect: "PERFEITO", good: "BOM", okj: "QUASE", miss: "ERROU",
       ev: {arcoiris: "o céu abriu", baloes: "balões!", passaros: "revoada", cadente: "faça um pedido", fogos: "fogos!", confete: "confete!"},
       instIn: "{0} ENTROU NA SUA MÚSICA", instOut: "{0} SILENCIOU", maxSeq: "maior sequência ×{0}",
@@ -44,9 +44,9 @@ window.I18N = (() => {
         saude: "saúde", bondade: "bondade", alegria: "alegria", dinheiro: "grana"},
       sheetTitle: "A PARTITURA DA SUA VIDA", again: "VIVER DE NOVO", menu: "MENU", skip: "pular ›", passed: "o que passou",
       musicYears: "{0} anos de música · {1}–{2}",
-      n_c0: "{0} nasceu numa manhã de {1} de {2} e foi uma criança que não deixava nada passar: cada bola, cada estrela, cada abraço.",
-      n_c1: "{0} nasceu numa manhã de {1} de {2} e teve uma infância de joelho ralado e janela acesa.",
-      n_c2: "{0} nasceu numa manhã de {1} de {2}. Foi uma infância distraída; muita coisa passou sem que você visse.",
+      n_c0: "{0} nasceu numa manhã de {1} e foi uma criança que não deixava nada passar: cada bola, cada estrela, cada abraço.",
+      n_c1: "{0} nasceu numa manhã de {1} e teve uma infância de joelho ralado e janela acesa.",
+      n_c2: "{0} nasceu numa manhã de {1}. Foi uma infância distraída; muita coisa passou sem que você visse.",
       sh0: "Na partitura, esse trecho ficou inteiro, sem um buraco.", sh1: "Na partitura, esse trecho ficou cheio, com poucos silêncios.",
       sh2: "Na partitura, esse trecho ficou com buracos.", sh3: "Na partitura, esse trecho ficou quase em branco.",
       n_a1: "Você dançou junto.", n_a0: "Às vezes, você ficou para trás.", n_d1: "Deu conta de quase tudo.", n_d0: "Nem tudo deu para segurar.",
@@ -72,14 +72,14 @@ window.I18N = (() => {
       calStart: "COMEÇAR", calAgain: "TESTAR DE NOVO", calSave: "USAR ESSE", calZero: "ZERAR", calEarly: "cedo", calLate: "tarde",
       calNow: "atraso atual: {0} ms", calResult: "seu atraso: {0} ms", calTaps: "{0} de {1}", calBt: "Fone bluetooth costuma ter mais atraso. Se trocar de fone, ajuste de novo.",
       calSaved: "salvo!", calListen: "escute...",
-      newsTitle: "NOVIDADES", tagNew: "NOVO", tagBetter: "MELHOROU", tagFix: "CONSERTO"
+      newsTitle: "VERSÕES", verL: "Versão"
     },
     en: {
       presents: "{0} presents", clickCont: "click to continue",
       quote: "Every life is a song.<br>Some notes we only hear later.",
       sub: "a life in music", cont: "CONTINUE", play: "PLAY", free: "FREE PLAY", soon: "SOON",
       achSoon: "Achievements: soon", tipOpt: "Settings", tipAbout: "About", tipSupport: "Support the project", tipBug: "Report a bug",
-      linkSoon: "{0}: link coming soon!", news: "what's new", close: "Close",
+      linkSoon: "{0}: link coming soon!", close: "Close",
       howLive: "HOW DO YOU WANT TO LIVE?", cordas: "STRINGS", recommended: "recommended", stars: "CONSTELLATION", forPC: "for PC",
       cordasDesc: "Notes run along the strings at the bottom. Press the string's button when they cross the line. Every person in your life brings a new string.",
       cordasNote: "Best with a controller", starsDesc: "Notes show up across the sky. Press SPACE when the ring closes. That's it.",
@@ -106,7 +106,7 @@ window.I18N = (() => {
         "Changing the leaves on the trees...", "Melting the snow in the yard..."],
       chapAges: "CHAPTER {0} · AGES {1} TO {2}", tipCordas: "Press the string's button when the note crosses the line. Today there are {0} strings. ",
       tipStars: "Press SPACE when the ring closes on the note. ", startPad: "press {0} to start", startKb: "click or press SPACE to start",
-      years: "age {0}", seasons: ["Spring", "Summer", "Autumn", "Winter"], you: "you (piano)", drums: "drums",
+      years: "age {0}", you: "you (piano)", drums: "drums",
       pause: "Pause", perfect: "PERFECT", good: "GOOD", okj: "ALMOST", miss: "MISSED",
       ev: {arcoiris: "the sky opened", baloes: "balloons!", passaros: "birds!", cadente: "make a wish", fogos: "fireworks!", confete: "confetti!"},
       instIn: "{0} JOINED YOUR SONG", instOut: "{0} WENT SILENT", maxSeq: "longest streak ×{0}",
@@ -118,9 +118,9 @@ window.I18N = (() => {
         saude: "health", bondade: "kindness", alegria: "joy", dinheiro: "money"},
       sheetTitle: "THE SHEET MUSIC OF YOUR LIFE", again: "LIVE AGAIN", menu: "MENU", skip: "skip ›", passed: "what slipped by",
       musicYears: "{0} years of music · {1}–{2}",
-      n_c0: "{0} was born on a {1} morning in {2} and grew into a child who let nothing slip by: every ball, every star, every hug.",
-      n_c1: "{0} was born on a {1} morning in {2} and had a childhood of scraped knees and lit windows.",
-      n_c2: "{0} was born on a {1} morning in {2}. It was a distracted childhood; a lot went by without you noticing.",
+      n_c0: "{0} was born one morning in {1} and grew into a child who let nothing slip by: every ball, every star, every hug.",
+      n_c1: "{0} was born one morning in {1} and had a childhood of scraped knees and lit windows.",
+      n_c2: "{0} was born one morning in {1}. It was a distracted childhood; a lot went by without you noticing.",
       sh0: "On the sheet, this stretch came out whole, without a single gap.", sh1: "On the sheet, this stretch came out full, with few silences.",
       sh2: "On the sheet, this stretch came out full of holes.", sh3: "On the sheet, this stretch was left almost blank.",
       n_a1: "You danced along.", n_a0: "Sometimes you fell behind.", n_d1: "You handled almost everything.", n_d0: "Not everything could be held.",
@@ -146,36 +146,14 @@ window.I18N = (() => {
       calStart: "START", calAgain: "TEST AGAIN", calSave: "USE THIS", calZero: "RESET", calEarly: "early", calLate: "late",
       calNow: "current delay: {0} ms", calResult: "your delay: {0} ms", calTaps: "{0} of {1}", calBt: "Bluetooth headphones usually have more delay. If you switch headphones, adjust again.",
       calSaved: "saved!", calListen: "listen...",
-      newsTitle: "WHAT'S NEW", tagNew: "NEW", tagBetter: "BETTER", tagFix: "FIX"
+      newsTitle: "VERSIONS", verL: "Version"
     }
   };
 
   const NEWS = [
-    {v: "0.2", name: "Brigadeiro Relativo", items: [
-      ["new", "Modo Livre: sem história, só uma música infinita que vai acelerando. Junte pontos, segure o multiplicador e bata o seu recorde. E ele tem um palco só dele.",
-        "Free Play: no story, just an endless song that keeps speeding up. Rack up points, keep the multiplier alive and beat your record. It has a stage all of its own."],
-      ["new", "Estações do ano: cada fase passa por primavera, verão, outono e inverno. E o ano da sua vida avança junto com a música.",
-        "Seasons: every chapter goes through spring, summer, autumn and winter. And the year of your life moves forward with the music."],
-      ["new", "Ajuste do som: uma tela pra acertar o atraso do áudio. Seu fone bluetooth agradece.",
-        "Sound adjustment: a screen to fix audio delay. Your bluetooth headphones say thanks."],
-      ["new", "Versão em inglês. Dá pra trocar nas opções.", "English version. Switch it in the options."],
-      ["new", "Músicas novas: quintal na infância, banda de garagem na adolescência, casa na vida adulta, festa na meia-idade e saudade na velhice.",
-        "New songs: a backyard tune in childhood, a garage band in your teens, home in adult life, a party in middle age and longing in old age."],
-      ["new", "Escolhas novas e mais vivas: umas dependem da sorte, outras têm o relógio correndo e algumas só aparecem se você tiver coragem (ou grana) suficiente.",
-        "New, livelier choices: some depend on luck, some have a clock running, and some only unlock if you have enough courage (or money)."],
-      ["better", "Cada pessoa da sua vida toca do seu jeito: seus pais seguram o grave, seu amor faz a segunda voz da sua melodia, seu amigo dedilha, seu cachorro responde. E cada um vem de um lado do fone.",
-        "Everyone in your life plays their own way: your parents hold the low end, your love sings a second voice to your melody, your friend fingerpicks, your dog answers back. And each one comes from a different side of your headphones."],
-      ["better", "Pausa de verdade: recomeçar a fase, contagem antes de voltar e pausa sozinha quando você sai da janela.",
-        "Proper pause: restart the chapter, a countdown before resuming, and auto-pause when you leave the window."],
-      ["better", "A tela de escolhas mostra o ano, quem está na sua vida e o que cada escolha mudou.",
-        "The choice screen shows the year, who's in your life and what each choice changed."],
-      ["better", "X pra fechar no lugar do VOLTAR, cores nos botões do menu e esta tela de novidades.",
-        "An X to close instead of BACK, colors on the menu buttons, and this what's new screen."]
-    ]},
-    {v: "0.1", name: "Pudim Quântico", items: [
-      ["new", "A primeira versão. Cinco fases de uma vida, dois modos (Cordas e Constelação), quatro dificuldades, escolhas entre as fases, clima que reage ao seu jeito de tocar e um final escrito a partir da sua partitura.",
-        "The first version. Five chapters of a life, two modes (Strings and Constellation), four difficulties, choices between chapters, weather that reacts to how you play, and an ending written from your sheet music."]
-    ]}
+    {v: "0.2", name: "Brigadeiro Relativo", sum: ["modo livre, calibrar o som, pausa nova, mais escolhas, músicas novas, instrumentos com som próprio, o ano passando e versão em inglês.",
+      "free play, sound calibration, new pause, more choices, new songs, instruments with their own sound, the years passing and English version."]},
+    {v: "0.1", name: "Pudim Quântico", sum: ["primeira versão.", "first version."]}
   ];
 
   let lang = "pt";

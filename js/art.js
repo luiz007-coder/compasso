@@ -316,19 +316,11 @@ window.ART = (() => {
       const fx = rnd() * LW | 0, fy = Math.round(hillY(fx, 2)) + 2 + (rnd() * (H * 0.16) | 0);
       cn.fillStyle = ["#ffffff", "#ffe066", "#ff8fb1"][i % 3]; cn.fillRect(fx, fy, 1, 1);
     }
-    {
+    if (S.react === "neve") {
       sc.snow = cnv(LW, H); const c = sc.snow.getContext("2d");
       for (let x = 0; x < LW; x++) { const y0 = Math.round(hillY(x, 2));
         c.fillStyle = "#ffffff"; c.fillRect(x, y0 - (x % 3 === 0 ? 1 : 0), 1, 3);
         c.fillStyle = "#e8eef8"; for (let y = y0 + 3; y < H; y++) if (BAYER[(y % 4) * 4 + x % 4] < 7) c.fillRect(x, y, 1, 1); }
-      sc.gLeaves = cnv(LW, H); sc.gFlowers = cnv(LW, H);
-      const gl = sc.gLeaves.getContext("2d"), gf = sc.gFlowers.getContext("2d");
-      for (let i = 0; i < LW / 2; i++) {
-        const x = rnd() * LW | 0, y = Math.round(hillY(x, 2)) + 1 + (rnd() * (H * 0.2) | 0);
-        gl.fillStyle = ["#e07a3a", "#c95a2a", "#f0a040", "#b8472a"][i % 4]; gl.fillRect(x, y, rnd() < 0.5 ? 2 : 1, 1);
-        if (i % 2 === 0) { const fx = rnd() * LW | 0, fy = Math.round(hillY(fx, 2)) + 2 + (rnd() * (H * 0.18) | 0);
-          gf.fillStyle = ["#ffb3d1", "#ffffff", "#ffe066", "#ff8fb1"][i % 4]; gf.fillRect(fx, fy, 1, 1); gf.fillStyle = "#3f9a4a"; gf.fillRect(fx, fy + 1, 1, 1); }
-      }
     }
 
     const cx0 = M + Math.round(W * 0.5);
@@ -390,26 +382,16 @@ window.ART = (() => {
       [[18, 15, 11], [10, 17, 8], [26, 17, 8], [18, 8, 8], [12, 10, 6], [25, 10, 6]].forEach(([ox, oy, r]) => {
         for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) { const X = ox + x, Y = oy + y; if (X >= 0 && Y >= 0 && X < cw && Y < chh) m[Y * cw + X] = 1; } });
       const Mm = (x, y) => x >= 0 && y >= 0 && x < cw && y < chh && m[y * cw + x];
-      const paint = (leaf, mode) => {
-        const cv = cnv(cw, chh), c = cv.getContext("2d");
-        for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) if (Mm(x, y)) {
-          const edgeTR = !Mm(x + 1, y - 1) || !Mm(x + 2, y - 2), edgeBL = !Mm(x - 2, y + 2) || !Mm(x, y + 3), b = BAYER[(y % 4) * 4 + x % 4];
-          if (mode === "bare") {
-            if (!Mm(x, y - 1) && b < 9) { c.fillStyle = "#eef2fa"; c.fillRect(x, y, 1, 1); }
-            else if (b < 2 && (x + y) % 3 === 0) { c.fillStyle = shade(S.trunk, 1.1); c.fillRect(x, y, 1, 1); }
-            continue;
-          }
-          let f = leaf[1];
-          if (edgeBL) f = leaf[2]; else if (edgeTR) f = leaf[0];
-          else if (b < 3) f = leaf[2];
-          else if (b > 13) f = leaf[0];
-          if (mode === "blossom" && !edgeBL && (b === 5 || b === 11)) f = b === 5 ? "#ffb3d1" : "#ffffff";
-          c.fillStyle = f; c.fillRect(x, y, 1, 1);
-        }
-        return cv;
-      };
-      const autumn = S.leaf.map((l, k) => mix(l, ["#f0a040", "#d0622a", "#9a3f22"][k], 0.7)), summer = S.leaf.map(l => shade(l, 1.08));
-      sc.canopy = {cv: paint(S.leaf), x: tx + 1 - 18, y: ty - 44, seasons: [paint(S.leaf, "blossom"), paint(summer), paint(autumn), paint(S.leaf, "bare")]};
+      const cv = cnv(cw, chh), c = cv.getContext("2d");
+      for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) if (Mm(x, y)) {
+        const edgeTR = !Mm(x + 1, y - 1) || !Mm(x + 2, y - 2), edgeBL = !Mm(x - 2, y + 2) || !Mm(x, y + 3);
+        let f = S.leaf[1];
+        if (edgeBL) f = S.leaf[2]; else if (edgeTR) f = S.leaf[0];
+        else if (BAYER[(y % 4) * 4 + x % 4] < 3) f = S.leaf[2];
+        else if (BAYER[(y % 4) * 4 + x % 4] > 13) f = S.leaf[0];
+        c.fillStyle = f; c.fillRect(x, y, 1, 1);
+      }
+      sc.canopy = {cv, x: tx + 1 - 18, y: ty - 44};
     }
     if (S.bench) { const bx = tx - 22, by = Math.round(hillY(bx, 2));
       cn.fillStyle = "#4a2e1a"; cn.fillRect(bx + 1, by - 3, 1, 4); cn.fillRect(bx + 12, by - 3, 1, 4); cn.fillRect(bx + 3, by - 4, 1, 2); cn.fillRect(bx + 14, by - 4, 1, 2);
@@ -488,8 +470,6 @@ window.ART = (() => {
       snow = clamp((bad - 0.1) * 1.4); skyTint = "#b8bcc8"; skyA = bad * 0.75; dim = bad * 0.22; dimCol = "#2a3050"; cover = clamp(bad * 1.2);
       sunA = 1 - clamp((bad - 0.45) * 2); darkN = clamp(bad * 1.1); warm = good;
     }
-    const sw = wx.season || null, sW = k => sw ? sw[k] : 0;
-    if (sw) snow = Math.max(snow, sW(3) * 0.28);
     st.rain = rain; sc.stormy = R === "chuva" && rain > 0.6;
     c.drawImage(sc.sky, 0, 0);
     if (skyTint && skyA > 0.01) { c.globalAlpha = skyA; c.fillStyle = skyTint; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
@@ -571,13 +551,7 @@ window.ART = (() => {
       c.globalAlpha = 1;
     }
     c.drawImage(sc.near, oN, 0);
-    if (sw) {
-      if (sW(0) > 0.01) { c.globalAlpha = sW(0); c.drawImage(sc.gFlowers, oN, 0); }
-      if (sW(2) > 0.01) { c.globalAlpha = sW(2); c.drawImage(sc.gLeaves, oN, 0); }
-      c.globalAlpha = 1;
-    }
-    const snowG = Math.max(R === "neve" ? snow * 1.3 : 0, sW(3) * 0.9);
-    if (snowG > 0.01 && sc.snow) { c.globalAlpha = clamp(snowG); c.drawImage(sc.snow, oN, 0); c.globalAlpha = 1; }
+    if (snow > 0.01 && sc.snow) { c.globalAlpha = clamp(snow * 1.3); c.drawImage(sc.snow, oN, 0); c.globalAlpha = 1; }
     const darkOut = S.night || dim > 0.12 || sunDrop > H * 0.12;
     for (const w of sc.hwins) {
       c.fillStyle = darkOut ? w.col : shade(sc.houseWall || "#888888", 0.55);
@@ -598,10 +572,7 @@ window.ART = (() => {
     }
     if (sc.canopy) {
       const sway = Math.round(Math.sin(t / (900 - wind * 250)) * Math.min(2, wind * 1.4));
-      const keep = 1 - leafLoss * 0.88;
-      if (sw) { for (let k = 0; k < 4; k++) if (sW(k) > 0.01) { c.globalAlpha = keep * sW(k); c.drawImage(sc.canopy.seasons[k], sc.canopy.x + oN + sway, sc.canopy.y); } }
-      else { c.globalAlpha = keep; c.drawImage(sc.canopy.cv, sc.canopy.x + oN + sway, sc.canopy.y); }
-      c.globalAlpha = 1;
+      c.globalAlpha = 1 - leafLoss * 0.88; c.drawImage(sc.canopy.cv, sc.canopy.x + oN + sway, sc.canopy.y); c.globalAlpha = 1;
       if (sc.shed == null || leafLoss < sc.shed) sc.shed = leafLoss;
       while (leafLoss - sc.shed > 0.015) { sc.shed += 0.015; sc.leavesOut.push({x: sc.canopy.x + 4 + Math.random() * 28, y: sc.canopy.y + 4 + Math.random() * 22, t: 0, ph: Math.random() * 6, col: S.leaf[Math.random() * 3 | 0]}); }
     }
@@ -649,23 +620,6 @@ window.ART = (() => {
       c.fillStyle = l.col; c.fillRect(Math.round(l.x) + oN, Math.round(l.y), Math.sin(l.t * 6) > 0 ? 2 : 1, 1);
       if (l.x > sc.LW + 4 || l.y > H) sc.leavesOut.splice(k, 1);
     }
-    if (sw) {
-      sc.sp = sc.sp || [];
-      if (Math.random() < dt * 7 * sW(0)) sc.sp.push({k: 0, x: Math.random() * W, y: -2, t: 0, ph: Math.random() * 6, col: Math.random() < 0.6 ? "#ffb3d1" : "#ffffff"});
-      if (Math.random() < dt * 9 * sW(2)) sc.sp.push({k: 2, x: sc.canopy ? sc.canopy.x + oN + 4 + Math.random() * 28 : Math.random() * W, y: sc.canopy ? sc.canopy.y + 8 + Math.random() * 16 : -2, t: 0, ph: Math.random() * 6, col: ["#e07a3a", "#c95a2a", "#f0a040"][Math.random() * 3 | 0]});
-      if (Math.random() < dt * 6 * sW(1) && S.night) sc.sp.push({k: 1, x: Math.random() * W, y: H * (0.55 + Math.random() * 0.35), t: 0, ph: Math.random() * 6, col: "#d8ff7a"});
-      for (let k = sc.sp.length - 1; k >= 0; k--) {
-        const p = sc.sp[k]; p.t += dt;
-        if (p.k === 1) {
-          const a = Math.sin(p.t * 2 + p.ph) * clamp(3 - p.t); if (a > 0.2) { c.globalAlpha = a; c.fillStyle = p.col; c.fillRect(Math.round(p.x + Math.sin(p.t) * 4), Math.round(p.y + Math.cos(p.t * 1.3) * 2), 1, 1); }
-          if (p.t > 3) sc.sp.splice(k, 1); continue;
-        }
-        p.y += (p.k === 0 ? 7 : 11) * dt; p.x += (Math.sin(p.t * 2 + p.ph) * 8 + 4 + wind * 12) * dt;
-        c.globalAlpha = 0.9; c.fillStyle = p.col; c.fillRect(Math.round(p.x), Math.round(p.y), Math.sin(p.t * 5 + p.ph) > 0 ? 2 : 1, 1);
-        if (p.y > H || p.x > W + 3) sc.sp.splice(k, 1);
-      }
-      c.globalAlpha = 1;
-    }
     const wantDrops = Math.round(rain * 220);
     while (sc.drops.length < wantDrops) sc.drops.push({x: Math.random() * (W + 60), y: Math.random() * H});
     if (sc.drops.length > wantDrops) sc.drops.length = wantDrops;
@@ -691,10 +645,9 @@ window.ART = (() => {
     const oG = Math.round(-st.cam * 1.6);
     for (const b of sc.blades) {
       const lean = Math.round(Math.sin(t / 600 + b.ph) * (0.5 + wind * 0.8));
-      c.fillStyle = snow > 0.5 || sW(3) > 0.5 ? "#e8eef8" : sW(2) > 0.5 ? (b.ph > 3 ? "#c98a3a" : "#a8622a") : b.col;
+      c.fillStyle = snow > 0.5 ? "#e8eef8" : b.col;
       for (let y = 0; y < b.h; y++) c.fillRect(b.x + oG + (y > b.h / 2 ? lean : 0), H - y - 1, 1, 1);
     }
-    if (sw) [["#ffd8e8", 0.04], ["#ffd890", 0.07], ["#ff9a50", 0.06], ["#c8d4ff", 0.09]].forEach(([col, a], k) => { if (sW(k) > 0.01) { c.globalAlpha = sW(k) * a; c.fillStyle = col; c.fillRect(0, 0, W, H); } });
     c.globalAlpha = 1;
     if (dim > 0.01) { c.globalAlpha = dim; c.fillStyle = dimCol; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     if (warm > 0.05) { c.globalAlpha = warm * 0.07; c.fillStyle = S.night ? "#ffcf8a" : "#fff2b0"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
