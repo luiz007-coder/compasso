@@ -1,5 +1,3 @@
-/* visual do jogo. cores ficam no :root, se quiser mudar a paleta eh la.
-   fonte: Press Start 2P nos titulos e Pixelify Sans no resto pq ela tem acento */
 :root{color-scheme:dark;--ink:#f4ecd8;--dim:#9b93b8;--accent:#ffcf6b;--pink:#ff7aa8;--cyan:#7ad8ff;--panel:#1a1433;--edge:#3b2f6b;--deep:#07051a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:#0b0820;overflow:hidden}
@@ -10,7 +8,6 @@ canvas#scene{position:fixed;left:0;top:0;width:100%;height:100%;image-rendering:
 .pop.small{font-size:13px;font-weight:400}
 .pop.toast{font-size:clamp(15px,2vw,20px);animation:toast 2.6s ease-out forwards;font-family:"Press Start 2P",monospace;font-size:clamp(10px,1.4vw,14px);letter-spacing:1px}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,0) scale(.8)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-120%)}}
-/* faixa das cordas: fica colada embaixo, o cenario fica em cima. nunca um em cima do outro */
 canvas#notes{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;z-index:1}
 canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated;image-rendering:crisp-edges;z-index:4}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-30%)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-160%)}}
@@ -22,7 +19,6 @@ canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated
 #splash .hint{font-size:14px;color:var(--dim);opacity:0;transition:opacity 1s}
 #splash .show{opacity:1}
 #menu{justify-content:center}
-/* titulo: pauta de 5 linhas atras e cada letra pulando no seu tempo, tipo nota */
 .title{position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;align-self:flex-start;margin-bottom:22px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #logo{width:clamp(290px,46vw,620px);image-rendering:pixelated;display:block}
@@ -36,10 +32,7 @@ canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated
 .row{display:flex;gap:12px}
 .row .px{flex:1}
 .px{font:inherit;font-size:20px;color:var(--ink);background:var(--panel);border:0;padding:12px 16px;text-align:center;cursor:pointer;text-decoration:none;display:block;position:relative;isolation:isolate;overflow:hidden;margin:4px;transition:background .15s,color .15s,text-shadow .15s;box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),0 8px 0 0 #07051a}
-/* fundo do botao: notinhas pixeladas caindo. a posicao vem do js (--np), igual pra td botao,
-   ent parece uma chuva so passando por tras de todos e nunca reinicia. no hover so muda a cor */
 .px::before{content:"";position:absolute;inset:0;z-index:-1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cg fill='%239b93b8'%3E%3Crect x='2' y='9' width='3' height='2'/%3E%3Crect x='4' y='3' width='1' height='7'/%3E%3Crect x='5' y='3' width='2' height='1'/%3E%3Crect x='6' y='4' width='1' height='1'/%3E%3Crect x='14' y='17' width='3' height='2'/%3E%3Crect x='16' y='11' width='1' height='7'/%3E%3Crect x='20' y='18' width='3' height='2'/%3E%3Crect x='22' y='12' width='1' height='7'/%3E%3Crect x='16' y='11' width='7' height='1'/%3E%3Crect x='16' y='12' width='7' height='1'/%3E%3Crect x='11' y='6' width='1' height='1'/%3E%3Crect x='20' y='4' width='1' height='1'/%3E%3Crect x='8' y='20' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E");background-size:48px 48px;background-attachment:fixed;background-position:0 var(--np,0px);image-rendering:pixelated;opacity:.16;pointer-events:none}
-/* spotlight sutil: as notinhas so ficam douradas perto do cursor, com um brilho bem fraco por tras. o resto continua cinza */
 .px::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .25s;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cg fill='%23ffcf6b' fill-opacity='.55'%3E%3Crect x='2' y='9' width='3' height='2'/%3E%3Crect x='4' y='3' width='1' height='7'/%3E%3Crect x='5' y='3' width='2' height='1'/%3E%3Crect x='6' y='4' width='1' height='1'/%3E%3Crect x='14' y='17' width='3' height='2'/%3E%3Crect x='16' y='11' width='1' height='7'/%3E%3Crect x='20' y='18' width='3' height='2'/%3E%3Crect x='22' y='12' width='1' height='7'/%3E%3Crect x='16' y='11' width='7' height='1'/%3E%3Crect x='16' y='12' width='7' height='1'/%3E%3Crect x='11' y='6' width='1' height='1'/%3E%3Crect x='20' y='4' width='1' height='1'/%3E%3Crect x='8' y='20' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(circle 60px at var(--mx,50%) var(--my,50%),rgba(255,207,107,.09),transparent);
   background-size:48px 48px,auto;background-attachment:fixed,scroll;background-position:0 var(--np,0px),0 0;background-repeat:repeat,no-repeat;
@@ -52,8 +45,7 @@ canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated
 .px.pink{color:var(--pink)}
 .px[hidden]{display:none}
 .ver{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font-size:13px;color:var(--dim)}
-/* botoes de icone do menu ($ e bug) com balaozinho no hover */
-.irow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:6px 4px 0}  /* ocupa a largura td dos botoes grandes */
+.irow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:6px 4px 0}
 .ibtn{position:relative;border:0;padding:0;cursor:pointer;font:inherit;width:auto;height:56px;display:grid;place-items:center;background:var(--panel);box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),0 8px 0 0 #07051a;outline:0}
 .ibtn img{width:36px;height:36px;image-rendering:pixelated}
 .ibtn:hover,.ibtn:focus-visible,.ibtn.gpf{background:radial-gradient(circle 40px at var(--mx,50%) var(--my,50%),rgba(255,207,107,.1),transparent),#2c2058;box-shadow:0 -4px 0 0 var(--accent),0 4px 0 0 var(--accent),-4px 0 0 0 var(--accent),4px 0 0 0 var(--accent),0 8px 0 0 #07051a,0 0 20px 2px rgba(255,207,107,.35)}
@@ -69,7 +61,6 @@ canvas#lanes{position:fixed;left:0;bottom:0;width:100%;image-rendering:pixelated
 .msg{font-size:15px;color:var(--pink);min-height:1.6em}
 .panel{background:rgba(16,11,38,.94);max-width:560px;width:100%;padding:24px;margin:auto;max-height:100%;overflow:auto;box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge)}
 .panel.center{text-align:center}
-.panel .back{margin:22px auto 4px;min-width:200px}
 .panel h3{font-family:"Press Start 2P",monospace;font-weight:400;font-size:11px;color:var(--pink);margin:20px 0 10px;letter-spacing:1px;border-bottom:2px solid var(--edge);padding-bottom:8px}
 .optp .opt{font-size:17px;margin-bottom:12px}
 .optp .note{margin:-4px 0 14px}
@@ -144,7 +135,6 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 #epi{background:transparent;align-items:center;overflow:auto;touch-action:pan-y}
 .epiwrap{max-width:640px;width:100%;margin:auto;text-align:center;padding:24px 0}
 .epitop{font-size:clamp(16px,3vw,24px);margin-bottom:24px;color:var(--ink)}
-/* texto final num papel velho, com borda de pixel e as linhas de caderno */
 .epitext{position:relative;text-align:left;background:#efe3c2;color:#3a2c3e;padding:22px 26px 10px;margin:0 8px 24px;
   background-image:repeating-linear-gradient(transparent 0 29px,rgba(122,96,120,.18) 29px 31px);background-position:0 12px;
   box-shadow:0 -4px 0 0 #c9b48a,0 4px 0 0 #a38c66,-4px 0 0 0 #c9b48a,4px 0 0 0 #a38c66,0 10px 0 0 rgba(7,5,26,.55);transform:rotate(-.6deg)}
@@ -167,7 +157,6 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .skip{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));font:inherit;font-size:14px;background:none;border:0;color:var(--dim);cursor:pointer}
 @media(max-width:700px){#menu{align-items:center;text-align:center}.title{align-self:center;align-items:center}#menu .px{text-align:center}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.screen,.epitext p{transition:none}.blink{animation:none}}
-/* modo de jogo: os 2 cartoes grandes */
 .modes{max-width:620px}
 .modecard{width:calc(100% - 8px);margin-bottom:14px;display:flex;flex-direction:column;gap:6px}
 .modecard .mt{font-size:22px;color:var(--accent)}
@@ -177,9 +166,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .modecard .mn:empty{display:none}
 .modecard[disabled]{opacity:.45;cursor:not-allowed}
 .modecard{text-align:left}
-/* foco qnd navega c controle ou setas (o brilho eh o msm do hover, ta la em cima) */
 .toggle.gpf,input.gpf{outline:3px solid var(--accent);outline-offset:3px}
-/* botoes de controle e teclas desenhados */
 .key,.btn{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 6px;margin:0 3px;font-size:15px;font-weight:600;background:#0f0b26;color:var(--ink);box-shadow:0 -2px 0 0 var(--edge),0 2px 0 0 var(--edge),-2px 0 0 0 var(--edge),2px 0 0 0 var(--edge),0 4px 0 0 #07051a;vertical-align:middle;font-family:"Pixelify Sans",system-ui,sans-serif}
 .btn.face{border-radius:50%;width:28px;height:28px;padding:0;min-width:0;box-shadow:0 0 0 2px var(--edge),0 3px 0 1px #07051a}
 .btn.dp{color:var(--ink)}
@@ -188,13 +175,10 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .ctt td{padding:7px 4px;border-top:1px solid var(--edge);white-space:nowrap}
 .scroll{overflow-x:auto}
 .test{font-size:16px;color:var(--accent);min-height:2em}
-/* loading */
-/* aviso pequenininho embaixo da barra */
 .warn{font-size:12px;color:var(--cyan);opacity:.8;max-width:30em;line-height:1.4;margin-top:-16px}
 .padst{margin-top:-20px}
 .padst{font-size:11px;color:var(--dim)}
 .mood{font-size:15px;color:var(--pink)}
-/* nomes das cordas na esquerda */
 #laneUI{position:fixed;inset:0;pointer-events:none;z-index:6}
 #laneUI .btn,#laneUI .key{min-width:24px;height:24px;font-size:13px;margin:0}
 #laneUI .btn.face{width:24px;height:24px}
@@ -202,11 +186,81 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--acce
 .lane{position:absolute;left:max(8px,env(safe-area-inset-left));transform:translateY(-50%);display:flex;align-items:center;gap:6px;text-shadow:2px 2px 0 #07051a}
 .lane .nm{display:flex}
 
-
-/* scroll proprio: some a barra do navegador e entra a nossa (#sbar, game.js) */
 *{scrollbar-width:none}
 ::-webkit-scrollbar{display:none}
 #sbar{position:fixed;width:10px;z-index:30;background:#0c0920;box-shadow:0 0 0 2px var(--edge);display:none;touch-action:none}
 #sbar i{position:absolute;left:0;right:0;background:var(--edge);box-shadow:inset 2px 2px 0 #5a4a96,inset -2px -2px 0 #1c1540;cursor:grab}
 #sbar i:hover,#sbar.drag i{background:var(--accent);box-shadow:inset 2px 2px 0 #fff3c4,inset -2px -2px 0 #c99a3a}
 #sbar.drag i{cursor:grabbing}
+.panel{position:relative}
+.xbtn{position:absolute;top:14px;right:14px;width:36px;height:36px;border:0;padding:0;cursor:pointer;background:var(--deep);color:var(--dim);z-index:2;box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge),0 6px 0 0 #07051a;transition:background .12s,color .12s}
+.xbtn::before{content:"";position:absolute;inset:9px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h2v1h1v1h1v1h1V2h1V1h1V0h2v2H8v1H7v1H6v1h1v1h1v1h1v2H7V8H6V7H5V6H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h2v1h1v1h1v1h1V2h1V1h1V0h2v2H8v1H7v1H6v1h1v1h1v1h1v2H7V8H6V7H5V6H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0z'/%3E%3C/svg%3E") center/contain no-repeat}
+.xbtn:hover,.xbtn:focus-visible,.xbtn.gpf{outline:0;background:#e8484a;color:#fff;box-shadow:0 -3px 0 0 #ff7a7a,0 3px 0 0 #a82a2c,-3px 0 0 0 #ff7a7a,3px 0 0 0 #a82a2c,0 6px 0 0 #07051a,0 0 18px 2px rgba(232,72,74,.45)}
+.xbtn:active{transform:translateY(3px)}
+.panel h2{padding-right:44px}
+.ibtn{--hc:var(--accent);--hg:rgba(255,207,107,.35);--hb:rgba(255,207,107,.1)}
+.ib-gray{--hc:#c9c3e0;--hg:rgba(201,195,224,.3);--hb:rgba(201,195,224,.1)}
+.ib-blue{--hc:#7ad8ff;--hg:rgba(122,216,255,.38);--hb:rgba(122,216,255,.12)}
+.ib-green{--hc:#7ee081;--hg:rgba(126,224,129,.38);--hb:rgba(126,224,129,.12)}
+.ib-red{--hc:#ff5a5c;--hg:rgba(255,90,92,.4);--hb:rgba(255,90,92,.12)}
+.ibtn:hover,.ibtn:focus-visible,.ibtn.gpf{background:radial-gradient(circle 40px at var(--mx,50%) var(--my,50%),var(--hb),transparent),#2c2058;box-shadow:0 -4px 0 0 var(--hc),0 4px 0 0 var(--hc),-4px 0 0 0 var(--hc),4px 0 0 0 var(--hc),0 8px 0 0 #07051a,0 0 20px 2px var(--hg)}
+.ibtn:hover::after,.ibtn:focus-visible::after,.ibtn.gpf::after{box-shadow:0 -2px 0 0 var(--hc),0 2px 0 0 var(--hc),-2px 0 0 0 var(--hc),2px 0 0 0 var(--hc);color:var(--hc)}
+.ver{font:inherit;background:none;border:0;cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px}
+.ver:hover,.ver:focus-visible,.ver.gpf{color:var(--accent);outline:0}
+.ver .vnews{color:var(--pink);font-size:12px}
+.newdot{width:8px;height:8px;background:var(--pink);animation:blink 1s steps(2) infinite;box-shadow:0 0 8px var(--pink)}
+.note.big{font-size:15px;line-height:1.5;margin-bottom:16px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.row2 .modecard{width:auto;margin:4px}
+.modecard.small{min-height:84px;justify-content:center;text-align:center;align-items:center}
+.modecard.small .mt{font-size:19px}
+.recs{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px 10px;font-size:14px;align-items:center}
+.recs b{font-weight:400;color:var(--dim);font-size:12px;text-align:center}
+.recs span{text-align:center;color:var(--ink)}
+.recs .rl{text-align:left;color:var(--cyan)}
+#calCv{display:block;width:min(100%,480px);margin:4px auto 10px;image-rendering:pixelated;background:var(--deep);box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge)}
+.caltxt{font-size:18px;color:var(--accent);min-height:1.6em;margin-bottom:6px}
+.btns.row{flex-direction:row;justify-content:center;width:100%}
+.btns.row .px{min-width:150px}
+.calfine{display:flex;justify-content:center;align-items:center;gap:10px;margin:16px 0 12px;font-size:15px;color:var(--dim);flex-wrap:wrap}
+.toggle.mini{min-width:54px;padding:6px 8px}
+.newsp{max-width:640px}
+.nv{margin:0 0 22px;padding:16px 16px 6px;background:var(--deep);box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge)}
+.nv h4{font-family:"Press Start 2P",monospace;font-weight:400;font-size:12px;color:var(--accent);margin:0 0 4px;line-height:1.6}
+.nv h4 small{display:block;font-family:"Pixelify Sans",monospace;font-size:15px;color:var(--pink);margin-top:4px}
+.nv ul{list-style:none;padding:0;margin:12px 0 0}
+.nv li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5;margin:0 0 12px}
+.nv .tg{flex:none;font-size:11px;padding:2px 6px;margin-top:2px;min-width:78px;text-align:center;color:#120e2a;font-weight:600}
+.nv .tg.new{background:#7ee081}.nv .tg.better{background:#7ad8ff}.nv .tg.fix{background:#ff8fb1}
+.nv.old{opacity:.75}
+#count{position:fixed;inset:0;z-index:40;display:grid;place-items:center;pointer-events:none;font-family:"Press Start 2P",monospace;font-size:clamp(40px,9vw,90px);color:var(--accent);text-shadow:4px 4px 0 #07051a}
+#count.tick{animation:cnt .9s steps(6) forwards}
+@keyframes cnt{0%{transform:scale(1.4);opacity:0}20%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:scale(.9)}}
+.pinfo{font-size:15px;color:var(--dim);margin:-8px 0 14px;line-height:1.5}
+.pinfo b{color:var(--ink);font-weight:400}
+.pinfo .pbar{height:6px;background:var(--deep);margin:8px auto 0;width:min(260px,80%);box-shadow:0 0 0 2px var(--edge)}
+.pinfo .pbar i{display:block;height:100%;background:var(--accent)}
+.rec{font-family:"Press Start 2P",monospace;font-size:12px;color:var(--pink);margin:-8px 0 8px;animation:blink 1s steps(2) infinite}
+.rbtns{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.rbtns .px{min-width:180px}
+#results .rbtns .px{display:block;margin:4px}
+.chband{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--dim);margin:-6px 0 14px}
+.chband img{width:24px;height:24px;image-rendering:pixelated}
+.chband .ii{display:inline-flex;align-items:center;background:var(--deep);padding:2px}
+.timer{position:relative;height:18px;background:var(--deep);margin:4px 0 12px;box-shadow:0 0 0 2px var(--edge);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;overflow:hidden}
+.timer i{position:absolute;left:0;top:0;bottom:0;width:100%;background:repeating-linear-gradient(90deg,#e8484a 0 10px,#c23a3c 10px 14px)}
+.timer span{position:relative;letter-spacing:2px;text-shadow:1px 1px 0 #07051a}
+.timer[hidden]{display:none}
+.fxrow{display:flex;flex-wrap:wrap;gap:8px;min-height:0;margin:-4px 0 10px}
+.fxrow span{font-size:14px;padding:3px 8px;background:var(--deep);animation:chip .5s steps(5) both;box-shadow:0 0 0 2px var(--edge)}
+.fxrow .up{color:#7ee081}.fxrow .dn{color:#ff7a7a}.fxrow .in{color:var(--accent)}.fxrow .out{color:var(--dim)}
+@keyframes chip{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.story.res{color:var(--cyan)}
+.story.res.bad{color:#ff9a8a}
+#chOpts .px.locked{opacity:.55;cursor:not-allowed}
+#chOpts .px .why{display:block;font-size:13px;color:var(--dim)}
+.season{font-size:15px}
+.hudbar .free{color:var(--accent);font-family:"Press Start 2P",monospace;font-size:13px}
+.prog.breath{height:6px}
+@media(max-width:520px){.row2{grid-template-columns:1fr}.recs{font-size:12px;gap:6px}}
+.calsc{display:flex;justify-content:space-between;width:min(100%,480px);margin:-6px auto 10px;font-size:13px;color:var(--dim)}

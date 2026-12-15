@@ -1,10 +1,4 @@
-// controles: teclado + controle de xbox/playstation.
-// o navegador ve os dois como "gamepad padrao", ent os numeros dos botoes sao iguais.
-// so muda o desenho na tela (A vs ✕ etc)
-// botoes: 0 A/✕  1 B/○  2 X/□  3 Y/△  4 LB/L1  5 RB/R1  6 LT/L2  7 RT/R2  9 start  12-15 direcional
 window.INPUT = (() => {
-  // cordas de cima pra baixo, a chave eh qnts cordas tem. no jogo so vale botao, nada de direcional/analogico
-  // calmo/ritmado = so os gatilhos (LT LB RB RT). intenso pra frente = gatilhos + botoes
   const PAD_SOFT = {
     2: [4, 5],
     3: [4, 5, 7],
@@ -36,9 +30,9 @@ window.INPUT = (() => {
   };
   const DPAD = {12: "↑", 13: "↓", 14: "←", 15: "→"};
 
-  let pref = 0;            // 0 automatico, 1 xbox, 2 playstation (vem das opcoes)
+  let pref = 0;
   let detected = null;
-  let lastDevice = "kb";   // ultimo q o jogador mexeu
+  let lastDevice = "kb";
   const prev = {};
   const listeners = {down: [], up: [], device: []};
 
@@ -47,7 +41,6 @@ window.INPUT = (() => {
   function emit(k, ...a) { listeners[k].forEach(f => f(...a)); }
   function useDevice(d) { if (d !== lastDevice) { lastDevice = d; emit("device"); } }
 
-  // chama td frame. ve oq apertou/soltou no controle
   function poll() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let gp = null;
@@ -56,14 +49,13 @@ window.INPUT = (() => {
     const type = /054c|playstation|dualsense|dualshock|sony/i.test(gp.id) ? "ps" : "xbox";
     if (type !== detected) { detected = type; emit("device"); }
     gp.buttons.forEach((b, i) => {
-      const on = b.pressed || b.value > 0.5;   // gatilho conta como apertado da metade pra baixo
+      const on = b.pressed || b.value > 0.5;
       if (on && !prev[i]) { useDevice("pad"); emit("down", i); }
       if (!on && prev[i]) emit("up", i);
       prev[i] = on;
     });
   }
 
-  // desenho do botao em html. kb = codigo da tecla, pad = numero do botao
   function glyph(kind, v) {
     if (kind === "kb") {
       const t = v.replace(/^Key|^Digit/, "").replace("Space", "ESPAÇO").replace("Escape", "ESC").replace("Semicolon", "Ç").replace("Enter", "ENTER");
