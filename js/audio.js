@@ -158,6 +158,8 @@ window.AUD = (() => {
       o.frequency.setValueAtTime(mtof(m), t); o.frequency.exponentialRampToValueAtTime(mtof(m) * 0.6, t + 0.25);
       g.gain.setValueAtTime(0.22 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
       o.connect(g); g.connect(OUT || musBus); o.start(t); o.stop(t + 0.32); },
+    sopro: (m, t, dur, v = 1) => voice(t, {freq: mtof(m), dur: Math.max(dur, 0.6), a: 0.45, d: 0.6, s: 0.9, r: 1.4, gain: 0.07 * v,
+      cut: 1600, send: 0.6, vib: [4.5, 6], parts: [[1, 1, "triangle"], [1, 0.6, "sine", 4], [2, 0.08, "sine"]]}),
     rim: t => voice(t, {freq: 1700, dur: 0.03, d: 0.03, gain: 0.08, type: "square", cut: 3000}),
     crackle: t => { for (let k = 0; k < 3; k++) noise(t + Math.random() * 0.2, 0.004, 0.05 * Math.random(), "highpass", 3000); },
     kick: (t, v = 1) => { const o = ac.createOscillator(), g = ac.createGain();

@@ -27,7 +27,7 @@ window.DATA = (() => {
   };
 
   const SONGS = {
-    menu: {bpm: 54, style: "menu", lead: "piano", leadVel: 0.3, form: "A B A C", parts: {
+    menu: {bpm: 54, style: "menu", lead: "sopro", leadVel: 1, form: "A B A C", parts: {
       A: ["Am F C E", "E5/4 | C5/2 A4/2 | G5/3 E5/1 | G#5/4"],
       B: ["Am F C G", "A5/3 B5/1 | C6/2 A5/2 | G5/2 E5/2 | D5/4"],
       C: ["Dm Am E Am", "F5/3 E5/1 | C5/2 E5/2 | B4/2 G#4/2 | A4/4"]}},
